@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f5f0">
+<title>NarVis Animation Atlas</title>
+<meta name="description" content="Explore how animation communicates data in narrative visualization through five dimensions of narrative work and fifteen animation elements.">
+<link rel="stylesheet" href="styles.css">
+<script src="csv-loader.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="top-inner">
+    <a class="brand" href="#explore" aria-label="NarVis Animation Atlas home"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span>NarVis<span class="brand-light"> / Atlas</span></span></a>
+    <nav aria-label="Main navigation">
+      <a href="#explore" data-nav="explore">Explore</a>
+      <a href="#taxonomy" data-nav="taxonomy">Taxonomy</a>
+      <a href="#trends" data-nav="trends">Trends</a>
+      <a href="#about" data-nav="about">About</a>
+    </nav>
+    <button id="motion-toggle" class="plain motion-toggle" type="button" aria-pressed="false" title="Pause illustrative animations"><span class="motion-symbol">Ⅱ</span><span class="motion-label">Pause animation</span></button>
+  </div>
+</header>
+<section id="data-status" class="shell data-status" aria-live="polite">
+  <h2 id="data-status-title">Loading paper library…</h2>
+  <p id="data-status-message">Reading the current papers.csv file.</p>
+  <div id="data-actions" hidden>
+    <p>For automatic CSV loading, open this website through a local server. Double-click <strong>Start_Atlas.command</strong> on Mac, or run <code>python3 serve.py</code> from this folder.</p>
+    <p>Alternatively, choose your CSV file here to browse it directly.</p>
+    <label class="outline-button data-file-label" for="csv-file">Choose CSV file</label>
+    <input id="csv-file" type="file" accept=".csv,text/csv" class="data-file-input">
+    <button class="plain" id="retry-data" type="button">Retry</button>
+  </div>
+</section>
+<main id="main" hidden>
+  <div id="explore" class="page">
+    <section class="hero shell">
+      <div class="hero-copy">
+        <div class="section-kicker"><span class="small-line"></span> A research atlas · <span id="hero-years"></span></div>
+        <h1>What does animation<br>do for <em>the story?</em></h1>
+        <p>Explore how animation communicates data in narrative visualization through five dimensions of narrative work and fifteen animation elements.</p>
+      </div>
+      <div class="hero-stats" id="hero-stats" aria-label="Corpus overview"></div>
+    </section>
+    <section class="shell dimension-section">
+      <div class="section-heading"><h2>The five dimensions</h2><a class="textlink" href="#taxonomy">Explore the taxonomy</a></div>
+      <div class="dimension-grid" id="dimension-grid"></div>
+    </section>
+    <section class="shell timeline-panel" aria-labelledby="timeline-title">
+      <div class="timeline-top"><div><div class="section-kicker">Publication timeline</div><h2 id="timeline-title">Research across time</h2></div><div class="timeline-actions"><span class="muted" id="timeline-meta"></span><a href="#trends" class="textlink">View trends</a></div></div>
+      <div id="timeline-chart" class="timeline-chart"></div>
+      <div class="timeline-foot"><span>Click a year to filter the paper library.</span><div class="timeline-foot-actions"><button id="clear-year" class="plain" type="button">All years</button><button class="plain" data-action="browse-papers" type="button">Browse matching papers</button></div></div>
+    </section>
+    <section class="shell library" id="library-section" aria-labelledby="library-title">
+      <aside class="filters" id="filters"></aside>
+      <div class="library-main">
+        <div class="library-heading"><div><div class="section-kicker">Research corpus</div><h2 id="library-title">Paper library</h2></div><button class="outline-button" id="export" type="button">Export CSV <span aria-hidden="true">↓</span></button></div>
+        <div id="active-filters" class="active-filters"></div>
+        <div class="results-toolbar"><div id="results-count" role="status" aria-live="polite"></div><div class="results-controls"><label for="sort">Sort by</label><select id="sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option><option value="elements">Most elements</option><option value="original">Source order</option></select><div class="view-switch" aria-label="View mode"><button id="grid-mode" type="button" aria-label="Card view" aria-pressed="true">▦</button><button id="list-mode" type="button" aria-label="List view" aria-pressed="false">☰</button></div></div></div>
+        <div id="fingerprint-legend" class="fingerprint-legend" aria-label="Element fingerprint legend"></div><div id="paper-grid" class="paper-grid"></div>
+        <div id="pagination" class="pagination"></div>
+      </div>
+    </section>
+  </div>
+  <div id="taxonomy" class="page shell" hidden>
+    <section class="subhero"><div class="section-kicker"><span class="small-line"></span> Taxonomy</div><h1>Five kinds of<br><em>narrative work.</em></h1><p>Fifteen elements describe how animation helps communicate data in a narrative. Explore each dimension, preview an illustrative animation, and find papers that use the corresponding element.</p></section>
+    <div class="method-note"><strong>About the previews:</strong> These original schematic demonstrations illustrate the element names. They are not animations extracted from the papers or additional coded research data.</div>
+    <div id="taxonomy-content"></div>
+  </div>
+  <div id="trends" class="page shell" hidden>
+    <section class="subhero trends-hero"><div class="section-kicker"><span class="small-line"></span> Temporal analysis</div><h1>Animation across<br><em>publication time.</em></h1><p>Compare how the fifteen animation elements change across publication years. Explore annual prevalence and fitted linear trends, or switch to paper counts.</p></section>
+    <div class="trend-controls"><div class="segmented" aria-label="Trend metric"><button id="metric-share" aria-pressed="true">Share of yearly papers</button><button id="metric-count" aria-pressed="false">Paper count</button></div><div class="segmented" aria-label="Trend period"><button id="all-period" aria-pressed="true"></button><button id="recent-period" aria-pressed="false"></button></div></div>
+    <section class="trend-card"><div class="section-heading"><h2>Publication volume</h2><span class="muted">Papers per year · all dimensions</span></div><div id="trend-volume" class="timeline-chart"></div><p class="chart-note">Select a year to open the matching papers in the library.</p></section>
+    <section class="trend-card regression-section">
+      <div class="section-heading"><h2>Element trends · Linear regression</h2><span class="muted" id="trend-metric-label"></span></div>
+      <div class="regression-legend" aria-label="Chart legend">
+        <span><i class="legend-observation"></i> Observed annual value</span>
+        <span><i class="legend-regression"></i> Linear fit</span>
+        <span><i class="legend-sample"><b></b><b></b></i> Larger dots = more papers in that year</span>
+      </div>
+      <div id="element-regressions"></div>
+      <p class="chart-note regression-note"><strong>Method:</strong> Ordinary least squares, with each nonempty publication year weighted equally. Annual share is the number of papers coded with the element divided by all corpus papers that year. All charts use the same vertical scale for the selected metric. Select a data point to open its papers. Years with few papers can have unstable percentages; the fit is descriptive, not evidence of statistical significance or a prediction. Lines outside the displayed scale are clipped.</p>
+    </section>
+    <section class="trend-card"><div class="section-heading"><h2>Element landscape</h2><span class="muted">Select a cell to explore its papers</span></div><div id="heatmap" class="heatmap-wrap"></div><div class="heat-legend"><span>Lower</span><span class="heat-gradient"></span><span>Higher</span></div><p class="chart-note">Each cell is based on the original binary paper-level coding. In share mode, the denominator is the number of papers in the selected year. Small yearly samples can produce volatile shares.</p></section>
+    <section class="trend-card"><div class="section-heading"><h2>Which elements appear together?</h2><span class="muted"><span id="cooccurrence-total"></span></span></div><div id="cooccurrence" class="heatmap-wrap"></div><p class="chart-note">The number of corpus papers containing both elements. Select a cell to find those papers. This matrix always uses the full corpus, independent of the time and metric controls above. Co-occurrence does not establish a causal relationship.</p></section>
+  </div>
+  <div id="about" class="page shell" hidden>
+    <section class="subhero"><div class="section-kicker"><span class="small-line"></span> About the atlas</div><h1>Animation as<br><em>narrative work.</em></h1><p>A research-oriented browser for the design and study of animation in narrative visualization.</p></section>
+    <div class="about-grid">
+      <article class="about-card"><h2>The corpus</h2><p>The atlas is based on the supplied paper-level classification CSV, <em>papers.csv</em>. Each record contains publication year, venue, title, DOI, abstract and fifteen binary element columns.</p><p>Use the paper library to inspect individual papers, follow DOI links and export selected records for further analysis.</p></article>
+      <article class="about-card"><h2>The taxonomy</h2><p>Five dimensions organize the fifteen elements by the narrative work animation performs: following data changes, connecting visual states, shifting viewpoints, directing attention, and building the picture.</p><p>Names follow the provided taxonomy. Illustrative diagrams are schematic, not extracted from source papers.</p></article>
+      <article class="about-card"><h2>How counts are calculated</h2><p>A value of 1 in the source CSV indicates a coded element; a blank does not indicate a coded presence. A paper can have multiple elements or dimensions. Each paper counts once within a given element or dimension.</p><p>Annual share = papers with the element or dimension in that year ÷ all corpus papers in that year. The atlas describes this corpus, not the entire research field.</p></article>
+      <article class="about-card"><h2>Scope and evidence</h2><p>Classifications, abstracts and DOI values are taken from the CSV; no additional labels or animation instances are inferred. The supplied corpus does not include individual animation recordings, figure images, author names or source quotations.</p><p>Records and classification coverage reflect the current dataset, including the relatively small number of papers in some publication years.</p></article>
+    </div>
+  </div>
+</main>
+<footer class="shell footer" id="atlas-footer" hidden><span><strong>NarVis / Atlas</strong> · Animation in narrative visualization</span><span id="footer-count"></span></footer>
+<dialog id="paper-dialog" aria-labelledby="detail-title"><div id="paper-detail"></div></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<noscript><p>This research atlas requires JavaScript to browse and filter the papers.</p></noscript>
+</body>
+</html>
