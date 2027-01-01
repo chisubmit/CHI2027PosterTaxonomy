@@ -119,8 +119,56 @@ function renderTaxonomy(){
 }
 function trendMetric(arr,id){const n=count(arr,id);return state.metric==="share"?(arr.length?n/arr.length*100:0):n}
 function formatMetric(n){return state.metric==="share"?Math.round(n)+"%":String(n)}
-function paint(t){
- const a=[246,240,230],b=[179,67,22];return "rgb("+a.map((x,i)=>Math.round(x+(b[i]-x)*t)).join(",")+")";
+// One shared sequential palette; lightness, not hue, encodes magnitude.
+const MATRIX_PALETTE=[[243,246,247],[215,227,233],[171,195,207],[113,153,174],[60,106,132],[28,61,81]];
+function matrixRGB(t){
+ const p=Math.max(0,Math.min(1,t))*(MATRIX_PALETTE.length-1);
+ const i=Math.min(MATRIX_PALETTE.length-2,Math.floor(p)),f=p-i;
+ return MATRIX_PALETTE[i].map((v,k)=>Math.round(v+(MATRIX_PALETTE[i+1][k]-v)*f));
+}
+function matrixLuminance(rgb){
+ return rgb.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+}
+function matrixCellStyle(t){
+ const rgb=matrixRGB(t),lum=matrixLuminance(rgb);
+ const whiteContrast=1.05/(lum+.05),darkContrast=(lum+.05)/.05;
+ return `--cell:rgb(${rgb.join(",")});--cell-ink:${whiteContrast>=darkContrast?"#fff":"#000"};--cell-outline:${whiteContrast>=darkContrast?"rgba(255,255,255,.82)":"rgba(28,61,81,.66)"}`;
+}
+function matrixLegend(container,max,share,diagonal=false){
+ let legend=container.nextElementSibling;
+ if(!legend||!legend.classList.contains("heat-legend")){
+  legend=document.createElement("div");legend.className="heat-legend";
+  container.insertAdjacentElement("afterend",legend);
+ }
+ const marks=[...new Set([0,Math.round(max*.25),Math.round(max*.5),Math.round(max*.75),max])];
+ const stops=MATRIX_PALETTE.map((v,i)=>`rgb(${v.join(",")}) ${i/(MATRIX_PALETTE.length-1)*100}%`).join(",");
+ legend.className="heat-legend matrix-legend";
+ legend.innerHTML=`${diagonal?'<span class="matrix-diagonal-key"><i aria-hidden="true"></i> Diagonal: total papers per element</span>':""}<div class="matrix-scale"><span class="matrix-scale-label">${share?"Share of yearly papers":"Number of papers"}</span><div class="matrix-scale-ramp"><div class="matrix-gradient" style="background:linear-gradient(90deg,${stops})"></div><div class="matrix-scale-ticks">${marks.map((v,i)=>`<span class="${i===0?"first":i===marks.length-1?"last":""}" style="left:${v/max*100}%">${v}${share?"%":""}</span>`).join("")}</div></div></div>`;
+}
+function matrixRowLabel(e){
+ return `<th scope="row" class="row-label" style="${theme(dimBy(e.id))}"><button type="button" data-jump-term="${e.id}">${elementIcon(e.id)}<span>${esc(e.name)}</span></button></th>`;
+}
+function renderAnnualMatrix(ys){
+ const share=state.metric==="share";
+ const max=share?100:Math.max(1,...elements.flatMap(e=>ys.map(y=>trendMetric(yearPapers[y],e.id))));
+ const container=$("heatmap");
+ container.innerHTML=`<table class="heatmap matrix-table annual-matrix" style="--matrix-cols:${ys.length}"><colgroup><col class="matrix-label-col">${ys.map(()=>"<col>").join("")}</colgroup><thead><tr><th class="row-label" scope="col">Animation element</th>${ys.map(y=>`<th scope="col" class="matrix-year"><span>${y}</span><small title="${yearPapers[y].length} papers published in ${y}">n=${yearPapers[y].length}</small></th>`).join("")}</tr></thead><tbody>${elements.map((e,i)=>`<tr class="${i&&i%3===0?"matrix-row-start":""}">${matrixRowLabel(e)}${ys.map(y=>{
+  const arr=yearPapers[y],c=count(arr,e.id),value=trendMetric(arr,e.id);
+  const unavailable=share&&!arr.length;
+  const shown=unavailable?"—":formatMetric(value);
+  const title=unavailable?`${e.name} · ${y}: No papers in corpus`:`${e.name} · ${y}: ${c}/${arr.length} papers`;
+  return `<td><button type="button" class="heatcell matrix-cell${unavailable?" matrix-unavailable":""}" style="${matrixCellStyle(value/max)}" data-jump-term="${e.id}" data-jump-year="${y}" title="${esc(title)}" aria-label="${esc(title+", "+shown)}"${unavailable?" disabled":""}>${shown}</button></td>`;
+ }).join("")}</tr>`).join("")}</tbody></table>`;
+ matrixLegend(container,max,share);
+}
+function renderCooccurrenceMatrix(){
+ const max=Math.max(1,...elements.map(e=>totals[e.id])),container=$("cooccurrence");
+ container.innerHTML=`<table class="heatmap matrix-table cooccurrence-matrix" style="--matrix-cols:${elements.length}"><colgroup><col class="matrix-label-col">${elements.map(()=>"<col>").join("")}</colgroup><thead><tr><th class="row-label" scope="col">Animation element</th>${elements.map((e,j)=>`<th scope="col" class="icon-column matrix-icon-column ${j&&j%3===0?"matrix-col-start":""}" style="${theme(dimBy(e.id))}"><button type="button" class="matrix-icon-label" data-jump-term="${e.id}" aria-label="${esc(e.name)}" title="${esc(e.name)}">${elementIcon(e.id)}<span>${e.id.replace("D","")}</span></button></th>`).join("")}</tr></thead><tbody>${elements.map((e,i)=>`<tr class="${i&&i%3===0?"matrix-row-start":""}">${matrixRowLabel(e)}${elements.map((f,j)=>{
+  const n=papers.filter(p=>has(p,e.id)&&has(p,f.id)).length,diagonal=i===j;
+  const title=diagonal?`${e.name}: ${n} papers`:`${e.name} × ${f.name}: ${n} papers`;
+  return `<td class="${j&&j%3===0?"matrix-col-start":""}"><button type="button" class="heatcell matrix-cell${diagonal?" matrix-diagonal":""}" style="${matrixCellStyle(n/max)}" data-pair="${e.id},${f.id}" title="${esc(title)}" aria-label="${esc(title)}">${n}</button></td>`;
+ }).join("")}</tr>`).join("")}</tbody></table>`;
+ matrixLegend(container,max,false,true);
 }
 // One annual observation per nonempty year; ordinary least squares.
 function linearRegression(points){
@@ -184,10 +232,8 @@ function renderTrends(){
  $("trend-metric-label").textContent=state.metric==="share"?"Annual share (%) · percentage points per year":"Annual paper count · papers per year";
  timeline($("trend-volume"),ys,periodPapers);
  renderElementRegressions(ys);
- const hmMax=state.metric==="share"?100:Math.max(1,...elements.flatMap(e=>ys.map(y=>trendMetric(yearPapers[y],e.id))));
- $("heatmap").innerHTML=`<table class="heatmap"><thead><tr><th class="row-label">Animation element</th>${ys.map(y=>`<th scope="col">${y}</th>`).join("")}</tr></thead><tbody>${elements.map(e=>`<tr><th class="row-label" scope="row" style="${theme(dimBy(e.id))}"><button data-jump-term="${e.id}">${elementIcon(e.id)}<span>${esc(e.name)}</span></button></th>${ys.map(y=>{const v=trendMetric(yearPapers[y],e.id),n=v/hmMax;return `<td><button class="heatcell ${n>.64?"dark":""}" style="--cell:${paint(n)}" data-jump-term="${e.id}" data-jump-year="${y}" title="${esc(e.name)} · ${y}: ${count(yearPapers[y],e.id)}/${yearPapers[y].length} papers" aria-label="${esc(e.name)}, ${y}: ${formatMetric(v)}">${formatMetric(v)}</button></td>`}).join("")}</tr>`).join("")}</tbody></table>`;
- const cMax=Math.max(1,...elements.map(e=>totals[e.id]));
- $("cooccurrence").innerHTML=`<table class="heatmap"><thead><tr><th class="row-label">Animation element</th>${elements.map(e=>`<th scope="col" class="icon-column" title="${esc(e.name)}"><button type="button" class="matrix-icon-label" data-jump-term="${e.id}" aria-label="${esc(e.name)}" title="${esc(e.name)}">${elementIcon(e.id)}<span>${e.id.replace("D","")}</span></button></th>`).join("")}</tr></thead><tbody>${elements.map(e=>`<tr><th scope="row" class="row-label" style="${theme(dimBy(e.id))}"><button data-jump-term="${e.id}">${elementIcon(e.id)}<span>${esc(e.name)}</span></button></th>${elements.map(f=>{const n=papers.filter(p=>has(p,e.id)&&has(p,f.id)).length,t=n/cMax;return `<td><button class="heatcell ${t>.64?"dark":""}" style="--cell:${paint(t)}" data-pair="${e.id},${f.id}" title="${esc(e.name+" × "+f.name)}: ${n} papers" aria-label="${esc(e.name+" with "+f.name)}: ${n} papers">${n}</button></td>`}).join("")}</tr>`).join("")}</tbody></table>`;
+ renderAnnualMatrix(ys);
+ renderCooccurrenceMatrix();
 }
 function handleRoute(){
  const hash=location.hash.slice(1).toLowerCase();state.route=["explore","taxonomy","trends","about"].includes(hash)?hash:"explore";

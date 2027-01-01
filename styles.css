@@ -91,3 +91,81 @@ dialog{border:1px solid var(--line);background:var(--white);color:var(--ink);bor
 @media(max-width:900px){ .regression-grid{gap:8px} .regression-card{padding:10px 7px 5px} .regression-stats{gap:7px} .regression-stats strong{font-size:.77rem} }
 @media(max-width:760px){ .regression-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px} .regression-card{padding:12px 10px 6px} }
 @media(max-width:480px){ .regression-grid{grid-template-columns:1fr} .regression-card h4{min-height:0} .regression-stats strong{font-size:.88rem} }
+
+/* Refined analytical matrices: cool sequential slate, grouped taxonomy rows,
+   aligned sample sizes and explicit, calibrated legends. */
+.matrix-table {
+  --matrix-label-width: 208px;
+  border-collapse: separate; border-spacing: 3px 3px;
+  table-layout: fixed; width: 100%;
+  min-width: calc(var(--matrix-label-width) + var(--matrix-cols) * 46px);
+  font-variant-numeric: tabular-nums;
+}
+.matrix-table .matrix-label-col { width: var(--matrix-label-width); }
+.matrix-table thead th { color:#52636e; padding: 3px 0 9px; font-size:.73rem; font-weight:650; vertical-align:bottom; }
+.matrix-table thead .row-label { color:#263b47; padding:3px 11px 9px 0; }
+.matrix-table .matrix-year span, .matrix-table .matrix-year small { display:block; line-height:1.2; }
+.matrix-table .matrix-year small { font-size:.63rem; font-weight:400; color:#697d89; margin-top:3px; }
+.matrix-table .row-label {
+  background:var(--white); padding:0 10px 0 0;
+  min-width:0; white-space:normal;
+  position:sticky; left:0; z-index:3;
+}
+.matrix-table .row-label button {
+  display:flex; align-items:center; gap:7px; width:100%; min-height:31px;
+  border-left-width:2px; padding:3px 5px 3px 7px; border-radius:0;
+  font-size:.76rem; color:#263a43; font-weight:600; white-space:normal; line-height:1.24;
+}
+.matrix-table .row-label button:hover { color:var(--dim); background:#f0f4f5; text-decoration:none; }
+.matrix-table .row-label button .element-icon { width:17px;height:17px;flex:0 0 17px; }
+.matrix-table td { height:34px; min-width:0; padding:0; vertical-align:middle; }
+.matrix-table .matrix-cell {
+  font-size:.75rem; font-weight:550; letter-spacing:-.015em;
+  display:block; width:100%; min-height:34px; height:34px;
+  border-radius:3px; background:var(--cell); color:var(--cell-ink);
+  border:1px solid rgba(39,72,90,.035); box-sizing:border-box;
+  transition:box-shadow .12s ease, outline .12s ease;
+}
+.matrix-table .matrix-cell:hover, .matrix-table .matrix-cell:focus-visible {
+  position:relative; z-index:2; outline:2px solid #294d65; outline-offset:1px;
+  box-shadow:inset 0 0 0 1.5px var(--cell-outline);
+}
+.matrix-table .matrix-cell:active { transform:none; }
+.matrix-table .matrix-row-start>th,.matrix-table .matrix-row-start>td { padding-top:7px; }
+.matrix-table .matrix-row-start>td { height:41px; }
+.cooccurrence-matrix { min-width:calc(var(--matrix-label-width) + var(--matrix-cols) * 47px); }
+.cooccurrence-matrix .matrix-col-start { padding-left:7px; }
+.cooccurrence-matrix .matrix-icon-column { padding-bottom:8px; }
+.cooccurrence-matrix .matrix-icon-label {
+  gap:3px; color:#53646f; min-width:30px; padding:3px 3px 5px;
+}
+.cooccurrence-matrix .matrix-icon-label:hover { background:#e8eff3;color:#263c49; }
+.cooccurrence-matrix .matrix-icon-label .element-icon { width:21px;height:21px; }
+.matrix-table .matrix-diagonal { box-shadow:inset 0 0 0 1.5px var(--cell-outline); font-weight:750; }
+.matrix-table .matrix-unavailable { background:#f2f4f4; color:#6a7b84; font-weight:400; opacity:1; cursor:default; }
+.matrix-legend {
+ display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap;
+ column-gap:20px; row-gap:12px; margin:14px 0 3px; padding:2px 0;
+ color:#566973; font-size:.73rem;
+}
+.matrix-scale { display:flex; align-items:center; gap:12px; }
+.matrix-scale-label { font-weight:600; white-space:nowrap; color:#4e616d; }
+.matrix-scale-ramp { width:clamp(170px,21vw,245px); padding:0 4px; }
+.matrix-gradient { height:9px; border-radius:2px; border:1px solid rgba(42,75,92,.08); }
+.matrix-scale-ticks { position:relative; height:17px; margin-top:3px; font-size:.69rem; line-height:1; color:#536874; }
+.matrix-scale-ticks span { position:absolute; top:0; transform:translateX(-50%); white-space:nowrap; }
+.matrix-scale-ticks span.first { transform:none; }
+.matrix-scale-ticks span.last { transform:translateX(-100%); }
+.matrix-diagonal-key { display:inline-flex; align-items:center; gap:6px; }
+.matrix-diagonal-key i { display:inline-block; width:13px; height:13px; border-radius:2px; border:1.5px solid #526e7e; background:#dbe7ed; }
+@media (max-width:780px) {
+  .matrix-table { --matrix-label-width:178px; }
+  .matrix-table .row-label button { font-size:.71rem; gap:5px; }
+  .matrix-table .row-label button .element-icon { width:15px;height:15px;flex-basis:15px; }
+  .matrix-legend { justify-content:flex-start; }
+}
+@media (max-width:460px) {
+  .matrix-scale { flex-wrap:wrap; gap:5px; }
+  .matrix-scale-ramp { width:220px; }
+}
+@media (prefers-reduced-motion:reduce) { .matrix-table .matrix-cell { transition:none; } }
