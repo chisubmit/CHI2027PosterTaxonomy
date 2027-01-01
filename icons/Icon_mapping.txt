@@ -1,0 +1,18 @@
+NarVis Atlas — original SVG icons, ABCDE codes
+
+Old code	New code	Element	SVG filename
+D1.1	A1	Timesteps	A1_Timesteps.svg
+D1.2	A2	Real-time Data Updates	A2_Real_time_Data_Updates.svg
+D1.3	A3	Trajectory	A3_Trajectory.svg
+D2.1	B1	Visual Consistency	B1_Visual_Consistency.svg
+D2.2	B2	Animated Transitions	B2_Animated_Transitions.svg
+D2.3	B3	Schema Transformation	B3_Schema_Transformation.svg
+D3.1	C1	Camera Animation	C1_Camera_Animation.svg
+D3.2	C2	Animated Close-ups	C2_Animated_Close_ups.svg
+D3.3	C3	Animated Zoom	C3_Animated_Zoom.svg
+D4.1	D1	Feature Emphasis	D1_Feature_Emphasis.svg
+D4.2	D2	Character Direction	D2_Character_Direction.svg
+D4.3	D3	Animation-based Guidance	D3_Animation_based_Guidance.svg
+D5.1	E1	Visual Onboarding	E1_Visual_Onboarding.svg
+D5.2	E2	Hierarchical Revelation	E2_Hierarchical_Revelation.svg
+D5.3	E3	Animated Grouping	E3_Animated_Grouping.svg
