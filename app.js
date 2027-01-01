@@ -119,30 +119,31 @@ function renderTaxonomy(){
 }
 function trendMetric(arr,id){const n=count(arr,id);return state.metric==="share"?(arr.length?n/arr.length*100:0):n}
 function formatMetric(n){return state.metric==="share"?Math.round(n)+"%":String(n)}
-// Keep the visual vocabulary of the element-level trend charts:
- // dimension hue identifies the group; bar length encodes magnitude.
-const MATRIX_NEUTRAL="#777b70";
-function matrixCellStyle(t,dim=null){
+// A single neutral scale derived from the atlas's warm paper and muted ink.
+ // Taxonomy colors are reserved for the row and column labels, never magnitude.
+const MATRIX_BASE=[248,247,243],MATRIX_HIGH=[147,155,144];
+function matrixLuminance(rgb){
+ return rgb.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+}
+function matrixColor(t){
  const v=Math.max(0,Math.min(1,t));
- const accent=dim?.color||MATRIX_NEUTRAL;
- const rgb=accent.slice(1).match(/../g).map(h=>parseInt(h,16));
- const base=[255,254,250],alpha=.025+.12*v;
- const wash=base.map((c,i)=>Math.round(c+(rgb[i]-c)*alpha));
- return `--matrix-value:${(v*100).toFixed(3)}%;--matrix-accent:${accent};--matrix-wash:rgb(${wash.join(",")})`;
+ return MATRIX_BASE.map((c,i)=>Math.round(c+(MATRIX_HIGH[i]-c)*v));
 }
-function matrixValue(value,unavailable=false){
- return `<span class="matrix-number">${esc(value)}</span>${unavailable?"":'<span class="matrix-track" aria-hidden="true"><i></i></span>'}`;
+function matrixCellStyle(t){
+ const v=Math.max(0,Math.min(1,t)),rgb=matrixColor(v);
+ return `--matrix-value:${(v*100).toFixed(3)}%;--matrix-fill:rgb(${rgb.join(",")})`;
 }
+function matrixValue(value){return `<span class="matrix-number">${esc(value)}</span>`;}
 function matrixLegend(container,max,share,diagonal=false){
  let legend=container.nextElementSibling;
  if(!legend||!legend.classList.contains("heat-legend")){
   legend=document.createElement("div");legend.className="heat-legend";
   container.insertAdjacentElement("afterend",legend);
  }
- const marks=[...new Set([0,Math.round(max/2),max])];
- legend.className="heat-legend matrix-legend matrix-bar-legend";
- const explain=diagonal?'<span class="matrix-diagonal-key"><i aria-hidden="true"></i> Diagonal: total papers per element</span><span class="matrix-neutral-key"><i aria-hidden="true"></i> Between dimensions</span>':'<span>Colors follow the five dimensions above.</span>';
- legend.innerHTML=`${explain}<div class="matrix-scale"><span class="matrix-scale-label">Bar length: ${share?"annual share":"paper count"}</span><div class="matrix-scale-samples">${marks.map(v=>`<span class="matrix-scale-sample" style="--matrix-value:${v/max*100}%"><i aria-hidden="true"><b></b></i><span>${v}${share?"%":""}</span></span>`).join("")}</div></div>`;
+ const marks=[...new Set([0,Math.round(max*.25),Math.round(max*.5),Math.round(max*.75),max])];
+ const stops=Array.from({length:9},(_,i)=>`rgb(${matrixColor(i/8).join(",")}) ${i/8*100}%`).join(",");
+ legend.className="heat-legend matrix-legend matrix-color-legend";
+ legend.innerHTML=`${diagonal?'<span class="matrix-diagonal-note">Diagonal: total papers per element.</span>':""}<div class="matrix-scale"><span class="matrix-scale-label">${share?"Annual share":"Paper count"}</span><div class="matrix-ramp"><div class="matrix-ramp-strip" style="background:linear-gradient(90deg,${stops})"></div><div class="matrix-ramp-ticks">${marks.map((v,i)=>`<span class="${i===0?"first":i===marks.length-1?"last":""}" style="left:${v/max*100}%">${v}${share?"%":""}</span>`).join("")}</div></div></div>`;
 }
 function matrixRowLabel(e){
  return `<th scope="row" class="row-label" style="${theme(dimBy(e.id))}"><button type="button" data-jump-term="${e.id}">${elementIcon(e.id)}<span>${esc(e.name)}</span></button></th>`;
@@ -156,7 +157,7 @@ function renderAnnualMatrix(ys){
   const unavailable=share&&!arr.length;
   const shown=unavailable?"—":formatMetric(value);
   const title=unavailable?`${e.name} · ${y}: No papers in corpus`:`${e.name} · ${y}: ${c}/${arr.length} papers`;
-  return `<td><button type="button" class="heatcell matrix-cell${unavailable?" matrix-unavailable":""}" style="${matrixCellStyle(value/max,dimBy(e.id))}" data-jump-term="${e.id}" data-jump-year="${y}" title="${esc(title)}" aria-label="${esc(title+", "+shown)}"${unavailable?" disabled":""}>${matrixValue(shown,unavailable)}</button></td>`;
+  return `<td><button type="button" class="heatcell matrix-cell${unavailable?" matrix-unavailable":""}" style="${matrixCellStyle(value/max)}" data-jump-term="${e.id}" data-jump-year="${y}" title="${esc(title)}" aria-label="${esc(title+", "+shown)}"${unavailable?" disabled":""}>${matrixValue(shown,unavailable)}</button></td>`;
  }).join("")}</tr>`).join("")}</tbody></table>`;
  matrixLegend(container,max,share);
 }
@@ -165,7 +166,7 @@ function renderCooccurrenceMatrix(){
  container.innerHTML=`<table class="heatmap matrix-table cooccurrence-matrix" style="--matrix-cols:${elements.length}"><colgroup><col class="matrix-label-col">${elements.map(()=>"<col>").join("")}</colgroup><thead><tr><th class="row-label" scope="col">Animation element</th>${elements.map((e,j)=>`<th scope="col" class="icon-column matrix-icon-column ${j&&j%3===0?"matrix-col-start":""}" style="${theme(dimBy(e.id))}"><button type="button" class="matrix-icon-label" data-jump-term="${e.id}" aria-label="${esc(e.name)}" title="${esc(e.name)}">${elementIcon(e.id)}<span>${e.id.replace("D","")}</span></button></th>`).join("")}</tr></thead><tbody>${elements.map((e,i)=>`<tr class="${i&&i%3===0?"matrix-row-start":""}">${matrixRowLabel(e)}${elements.map((f,j)=>{
   const n=papers.filter(p=>has(p,e.id)&&has(p,f.id)).length,diagonal=i===j;
   const title=diagonal?`${e.name}: ${n} papers`:`${e.name} × ${f.name}: ${n} papers`;
-  return `<td class="${j&&j%3===0?"matrix-col-start":""}"><button type="button" class="heatcell matrix-cell${diagonal?" matrix-diagonal":""}" style="${matrixCellStyle(n/max,dimBy(e.id).id===dimBy(f.id).id?dimBy(e.id):null)}" data-pair="${e.id},${f.id}" title="${esc(title)}" aria-label="${esc(title)}">${matrixValue(n)}</button></td>`;
+  return `<td class="${j&&j%3===0?"matrix-col-start":""}"><button type="button" class="heatcell matrix-cell${diagonal?" matrix-diagonal":""}" style="${matrixCellStyle(n/max)}" data-pair="${e.id},${f.id}" title="${esc(title)}" aria-label="${esc(title)}">${matrixValue(n)}</button></td>`;
  }).join("")}</tr>`).join("")}</tbody></table>`;
  matrixLegend(container,max,false,true);
 }
