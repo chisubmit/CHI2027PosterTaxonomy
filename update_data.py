@@ -7,11 +7,11 @@ import argparse
 
 ROOT = Path(__file__).resolve().parent
 EXPECTED = [
-    "D1.1 Timesteps", "D1.2 Real-time Data Updates", "D1.3 Trajectory",
-    "D2.1 Visual Consistency", "D2.2 Animated Transitions", "D2.3 Schema Transformation",
-    "D3.1 Camera Animation", "D3.2 Animated Close-ups", "D3.3 Animated Zoom",
-    "D4.1 Feature Emphasis", "D4.2 Character Direction", "D4.3 Animation-based Guidance",
-    "D5.1 Visual Onboarding", "D5.2 Hierarchical Revelation", "D5.3 Animated Grouping",
+    "A1 Timesteps", "A2 Real-time Data Updates", "A3 Trajectory",
+    "B1 Visual Consistency", "B2 Animated Transitions", "B3 Schema Transformation",
+    "C1 Camera Animation", "C2 Animated Close-ups", "C3 Animated Zoom",
+    "D1 Feature Emphasis", "D2 Character Direction", "D3 Animation-based Guidance",
+    "E1 Visual Onboarding", "E2 Hierarchical Revelation", "E3 Animated Grouping",
 ]
 META = ["No.", "Venues", "Year", "title", "doi", "abstract"]
 

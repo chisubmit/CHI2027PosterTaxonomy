@@ -1,11 +1,11 @@
 "use strict";
 (() => {
   const columns = [
-    "D1.1 Timesteps", "D1.2 Real-time Data Updates", "D1.3 Trajectory",
-    "D2.1 Visual Consistency", "D2.2 Animated Transitions", "D2.3 Schema Transformation",
-    "D3.1 Camera Animation", "D3.2 Animated Close-ups", "D3.3 Animated Zoom",
-    "D4.1 Feature Emphasis", "D4.2 Character Direction", "D4.3 Animation-based Guidance",
-    "D5.1 Visual Onboarding", "D5.2 Hierarchical Revelation", "D5.3 Animated Grouping"
+    "A1 Timesteps", "A2 Real-time Data Updates", "A3 Trajectory",
+    "B1 Visual Consistency", "B2 Animated Transitions", "B3 Schema Transformation",
+    "C1 Camera Animation", "C2 Animated Close-ups", "C3 Animated Zoom",
+    "D1 Feature Emphasis", "D2 Character Direction", "D3 Animation-based Guidance",
+    "E1 Visual Onboarding", "E2 Hierarchical Revelation", "E3 Animated Grouping"
   ];
   const meta = ["No.", "Venues", "Year", "title", "doi", "abstract"];
 
@@ -40,7 +40,10 @@
   function parseAtlas(text) {
     const rows = parseCSV(text);
     if (!rows.length) throw new Error("The CSV is empty.");
-    const header = rows.shift().map(s => s.trim());
+    const header = rows.shift().map(s => {
+      s = s.trim();
+      return s.replace(/^D([1-5])\.([1-3])\s+/, (_, d, e) => "ABCDE"[Number(d)-1] + e + " ");
+    });
     if (new Set(header).size !== header.length) throw new Error("Duplicate CSV column names.");
     const missing = [...meta, ...columns].filter(k => !header.includes(k));
     if (missing.length) throw new Error("Missing columns: " + missing.join(", "));
@@ -72,7 +75,7 @@
     if (loaded) return;
     window.ATLAS_DATA = parseAtlas(text);
     const script = document.createElement("script");
-    script.src = "app.js";
+    script.src = "app.js?v=ABCDE-2";
     // Reveal before app.js executes so its initial layout and diagrams have dimensions.
     $("main").hidden = false;
     $("atlas-footer").hidden = false;

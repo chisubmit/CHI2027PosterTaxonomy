@@ -19,7 +19,7 @@ Alternatively, run python3 -m http.server 8000 and open http://localhost:8000/ .
 ## Updating the data
 
 1. Rename your new CSV to papers.csv and replace the file in this folder.
-2. Keep the original column names: No., Venues, Year, title, doi, abstract, and the 15 element columns. Element values must be 1, 0, or blank.
+2. Keep the original column names: No., Venues, Year, title, doi, abstract, and the 15 element columns (A1–E3). Element values must be 1, 0, or blank.
 3. Refresh the local website (Command + R on Mac). The atlas reloads the CSV without an intermediate data.js file.
 4. The paper list, venue filters, counts, charts, and trends are recalculated from the CSV.
 
@@ -30,7 +30,7 @@ If you open index.html directly (file://), browsers do not permit automatic acce
 - index.html, styles.css, app.js: the website and interactive charts.
 - csv-loader.js: directly loads and validates the CSV.
 - papers.csv: the 195-paper research corpus with standardized venues.
-- icons/: 15 individual SVG icons and an overview.
+- Icons are embedded in app.js.
 - Start_Atlas.command and serve.py: local launchers.
 
 ## Filtering and data interpretation
