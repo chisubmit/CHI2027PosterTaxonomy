@@ -42,7 +42,7 @@
     if (!rows.length) throw new Error("The CSV is empty.");
     const header = rows.shift().map(s => {
       s = s.trim();
-      return s.replace(/^D([1-5])\.([1-3])\s+/, (_, d, e) => "ABCDE"[Number(d)-1] + e + " ");
+      return s.replace(/^D([1-5])\.([1-3])\s+/, (_, d, e) => "ABCDE"[Number(d)-1] + e + " ").replace(/^([A-E][1-3])\.?\s+/, "$1 ");
     });
     if (new Set(header).size !== header.length) throw new Error("Duplicate CSV column names.");
     const missing = [...meta, ...columns].filter(k => !header.includes(k));
@@ -63,52 +63,5 @@
     if (!papers.length) throw new Error("No paper records found.");
     return {papers, elements: columns.map(k => ({id:k.split(" ")[0], name:k.slice(k.indexOf(" ")+1)}))};
   }
-
-  const $ = id => document.getElementById(id);
-  let loaded = false;
-  function error(message) {
-    $("data-status-title").textContent = "Paper library could not load";
-    $("data-status-message").textContent = message;
-    $("data-actions").hidden = false;
-  }
-  function start(text) {
-    if (loaded) return;
-    window.ATLAS_DATA = parseAtlas(text);
-    const script = document.createElement("script");
-    script.src = "app.js?v=ABCDE-2";
-    // Reveal before app.js executes so its initial layout and diagrams have dimensions.
-    $("main").hidden = false;
-    $("atlas-footer").hidden = false;
-    $("data-status").hidden = true;
-    loaded = true;
-    script.onerror = () => {
-      $("main").hidden = true;
-      $("atlas-footer").hidden = true;
-      $("data-status").hidden = false;
-      error("Unable to load app.js. Make sure all website files are in the same folder.");
-    };
-    document.head.appendChild(script);
-  }
-  async function loadCurrentCSV() {
-    if (loaded) return;
-    if (location.protocol === "file:") {
-      error("Direct file mode cannot automatically read a neighbouring CSV. Use the local server for automatic updates, or select the CSV below.");
-      return;
-    }
-    $("data-status-title").textContent = "Loading paper library…";
-    $("data-status-message").textContent = "Reading the current papers.csv file.";
-    $("data-actions").hidden = true;
-    try {
-      const response = await fetch("papers.csv", { cache: "no-store" });
-      if (!response.ok) throw new Error("papers.csv returned HTTP " + response.status + ".");
-      start(await response.text());
-    } catch (e) { error(e.message || "Cannot read papers.csv."); }
-  }
-  $("csv-file").addEventListener("change", async event => {
-    const file = event.target.files[0];
-    if (!file) return;
-    try { start(await file.text()); } catch (e) { error(e.message); }
-  });
-  $("retry-data").addEventListener("click", loadCurrentCSV);
-  loadCurrentCSV();
+  window.AtlasCSV = Object.freeze({parseAtlas});
 })();

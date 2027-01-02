@@ -1,5 +1,10 @@
 "use strict";
-const {papers,elements}=window.ATLAS_DATA;
+(() => {
+function mountAtlas(data) {
+"use strict";
+const {papers,elements}=data;
+const controller=new AbortController();
+const listen=(target,type,fn,opts={})=>target.addEventListener(type,fn,{...opts,signal:controller.signal});
 const years=Array.from({length:Math.max(...papers.map(p=>p.year))-Math.min(...papers.map(p=>p.year))+1},(_,i)=>Math.min(...papers.map(p=>p.year))+i);
 const dims=[
  {id:"A",name:"Following Data Changes",work:"See how data changes over time.",color:"#c25327",tint:"#f7e7dd",desc:["Advance through discrete moments in a dataset.","Update a visual representation as new data arrives.","Follow the path of a data entity through space or time."]},
@@ -19,7 +24,17 @@ const has=(p,id)=>id.length === 2?p.elements.includes(id):p.elements.some(e=>e.s
 const count=(arr,id)=>arr.filter(p=>has(p,id)).length;
 const totals=Object.fromEntries([...dims,...elements].map(x=>[x.id,count(papers,x.id)]));
 const yearPapers=Object.fromEntries(years.map(y=>[y,papers.filter(p=>p.year===y)]));
+// Fixed annual reference for the home timeline, across all filters.
+const corpusAnnualMax=Math.max(1,...years.map(y=>yearPapers[y].length));
 const venues=Array.from(new Set(papers.map(p=>p.venue))).sort((a,b)=>a.localeCompare(b));
+// The six named venues follow the publication figure in the paper.
+const majorVenues=["TVCG","VIS","EuroVis","CHI","InfoVis","VAST"];
+const majorVenueSet=new Set(majorVenues);
+let otherVenueKey="__atlas_other_venues__";
+while(venues.includes(otherVenueKey))otherVenueKey+="_";
+const venueGroups=[...majorVenues.map(v=>({key:v,label:v})),{key:otherVenueKey,label:"Others"}];
+const matchesVenue=(p,key)=>!key||(key===otherVenueKey?!majorVenueSet.has(p.venue):p.venue===key);
+const venueLabel=key=>key===otherVenueKey?"Others":key;
 const byId=new Map(papers.map(p=>[p.id,p]));
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -34,7 +49,7 @@ const pageSize=18;
 let dialogOrigin=null,toastTimer,scrollTarget=false,animationsPaused=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function filterBase(){
  const q=state.query.trim().toLowerCase();
- return papers.filter(p=>(!q||[p.title,p.abstract,p.doi,p.venue,String(p.year),...p.elements.map(displayLabel),...dims.filter(d=>has(p,d.id)).map(d=>displayLabel(d.id))].join(" ").toLowerCase().includes(q))&&(!state.venue||p.venue===state.venue)&&[...state.terms].every(id=>has(p,id)));
+ return papers.filter(p=>(!q||[p.title,p.abstract,p.doi,p.venue,String(p.year),...p.elements.map(displayLabel),...dims.filter(d=>has(p,d.id)).map(d=>displayLabel(d.id))].join(" ").toLowerCase().includes(q))&&matchesVenue(p,state.venue)&&[...state.terms].every(id=>has(p,id)));
 }
 function filtered(){return filterBase().filter(p=>p.year>=state.min&&p.year<=state.max)}
 function sortResults(arr){return arr.slice().sort((a,b)=>{switch(state.sort){case "oldest":return a.year-b.year||a.title.localeCompare(b.title);case "title":return a.title.localeCompare(b.title);case "elements":return b.elements.length-a.elements.length||b.year-a.year;case "original":return Number(a.id)-Number(b.id);default:return b.year-a.year||a.title.localeCompare(b.title)}})}
@@ -43,9 +58,9 @@ function setRange(min,max){state.min=min;state.max=max;state.page=1;syncFilters(
 function clearFilters(){Object.assign(state,{query:"",venue:"",min:years[0],max:years.at(-1),page:1});state.terms.clear();syncFilters();renderExplore()}
 function setTerm(id,checked){if(checked)state.terms.add(id);else state.terms.delete(id);state.page=1;syncFilters();renderExplore()}
 function toggleTerm(id){setTerm(id,!state.terms.has(id))}
-function jumpToLibrary({terms=[],year=null}={}){
+function jumpToLibrary({terms=[],year=null,venue=""}={}){
  if($("paper-dialog").open)$("paper-dialog").close();
- Object.assign(state,{query:"",venue:"",min:year??years[0],max:year??years.at(-1),page:1});
+ Object.assign(state,{query:"",venue,min:year??years[0],max:year??years.at(-1),page:1});
  state.terms=new Set(terms);syncFilters();renderExplore();
  if(location.hash!=="#explore"){scrollTarget=true;location.hash="explore"}else{$("library-section").scrollIntoView({behavior:animationsPaused?"instant":"smooth"})}
 }
@@ -53,15 +68,15 @@ function initFilters(){
  const yearOpts=years.map(y=>`<option value="${y}">${y}</option>`).join("");
  $("filters").innerHTML=`<div class="filter-heading"><h2>Filters</h2><button type="button" class="plain" id="reset-filters">Clear all</button></div>
  <div class="filter-block" style="border:0;margin-top:0;padding-top:0"><label class="filter-label" for="search">Find a paper</label><div class="search-wrap"><input id="search" type="search" placeholder="Title, abstract, DOI…" autocomplete="off"></div></div>
- <div class="filter-block"><label class="filter-label" for="venue">Publication venue</label><select id="venue"><option value="">All venues</option>${venues.map(v=>`<option value="${esc(v)}">${esc(v)} (${papers.filter(p=>p.venue===v).length})</option>`).join("")}</select></div>
+ <div class="filter-block"><label class="filter-label" for="venue">Publication venue</label><select id="venue"><option value="">All venues</option><option value="${esc(otherVenueKey)}">Others (${papers.filter(p=>matchesVenue(p,otherVenueKey)).length})</option>${[...new Set([...venues,...majorVenues])].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${esc(v)}">${esc(v)} (${papers.filter(p=>p.venue===v).length})</option>`).join("")}</select></div>
  <div class="filter-block"><span class="filter-label">Publication years</span><div class="year-selects"><select id="year-min" aria-label="From publication year">${yearOpts}</select><span>–</span><select id="year-max" aria-label="To publication year">${yearOpts}</select></div></div>
  <div class="filter-block filter-taxonomy"><div class="filter-label">Animation taxonomy</div><div class="filter-subtitle">Papers must match every selected filter. Counts refer to the full corpus.</div><div class="filter-dim-groups">${dims.map(d=>`<div class="filter-dim" style="${theme(d)}"><div class="filter-dim-head"><span>${esc(displayLabel(d.id))}</span><button data-toggle-term="${d.id}" id="filter-${d.id}" type="button" aria-pressed="false">Select</button></div>${d.elements.map(e=>`<label class="filter-option"><input type="checkbox" data-element="${e.id}" id="filter-${e.id}"><span class="filter-element-label">${elementIcon(e.id)}<span>${esc(displayLabel(e.id))}</span></span><small class="option-count">${totals[e.id]}</small></label>`).join("")}</div>`).join("")}</div></div>`;
- $("search").addEventListener("input",e=>{state.query=e.target.value;state.page=1;renderExplore()});
- $("venue").addEventListener("change",e=>{state.venue=e.target.value;state.page=1;renderExplore()});
- $("year-min").addEventListener("change",e=>setRange(+e.target.value,Math.max(+e.target.value,state.max)));
- $("year-max").addEventListener("change",e=>setRange(Math.min(+e.target.value,state.min),+e.target.value));
+ listen($("search"),"input",e=>{state.query=e.target.value;state.page=1;renderExplore()});
+ listen($("venue"),"change",e=>{state.venue=e.target.value;state.page=1;renderExplore()});
+ listen($("year-min"),"change",e=>setRange(+e.target.value,Math.max(+e.target.value,state.max)));
+ listen($("year-max"),"change",e=>setRange(Math.min(+e.target.value,state.min),+e.target.value));
  $("reset-filters").onclick=clearFilters;
- $("filters").addEventListener("change",ev=>{const el=ev.target;if(el.matches("input[type=checkbox][data-element]"))setTerm(el.dataset.element,el.checked)});
+ listen($("filters"),"change",ev=>{const el=ev.target;if(el.matches("input[type=checkbox][data-element]"))setTerm(el.dataset.element,el.checked)});
 }
 function syncFilters(){
  $("search").value=state.query;$("venue").value=state.venue;$("year-min").value=state.min;$("year-max").value=state.max;
@@ -80,8 +95,8 @@ function initializeOverview(){
 }
 function timeline(parent,ys,arr,selectYear=false){
  const m=Object.fromEntries(ys.map(y=>[y,arr.filter(p=>p.year===y).length]));
- const max=Math.max(1,...Object.values(m));
- parent.innerHTML=`<div class="bar-container" style="--bars:${ys.length}">${ys.map(y=>`<button type="button" class="bar-column ${selectYear&&y>=state.min&&y<=state.max&&(state.min!==years[0]||state.max!==years.at(-1))?"active":""}" data-year="${y}" data-action="${selectYear?"filter-year":"jump-year"}" aria-label="${y}: ${m[y]} papers" title="${y}: ${m[y]} papers"><span class="bar-number">${m[y]}</span><span class="bar-fill" style="height:${m[y]/max*72}%"></span><span class="bar-year">${y}</span></button>`).join("")}</div>`;
+ const max=corpusAnnualMax;
+ parent.innerHTML=`<div class="bar-container" style="--bars:${ys.length}">${ys.map(y=>`<button type="button" class="bar-column ${selectYear&&y>=state.min&&y<=state.max&&(state.min!==years[0]||state.max!==years.at(-1))?"active":""}" data-year="${y}" data-action="${selectYear?"filter-year":"jump-year"}" style="--timeline-ratio:${m[y]/max}" aria-label="${y}: ${m[y]} papers" title="${y}: ${m[y]} papers"><span class="bar-number">${m[y]}</span><span class="bar-fill"></span><span class="bar-year">${y}</span></button>`).join("")}</div>`;
 }
 function fingerprint(p){return `<div class="fingerprint" aria-label="${esc(p.elements.map(displayLabel).join(", "))}">${dims.map(d=>`<div class="finger-dim" style="${theme(d)}" title="${esc(displayLabel(d.id))}">${d.elements.map(e=>`<span class="finger-mark ${has(p,e.id)?"coded":""}" title="${esc(displayLabel(e.id)+(has(p,e.id)?" · coded":" · not coded"))}">${elementIcon(e.id)}</span>`).join("")}</div>`).join("")}</div>`}
 function paperCard(p){return `<article class="paper-card" data-paper-card="${esc(p.id)}"><div class="paper-meta"><span class="paper-year">${p.year}</span><span class="bullet">·</span><span class="paper-venue" title="${esc(p.venue)}">${esc(p.venue)}</span></div><h3><button type="button" class="paper-title-button" data-paper="${esc(p.id)}">${esc(p.title)}</button></h3><p class="paper-excerpt">${esc(p.abstract)}</p><div class="paper-bottom">${fingerprint(p)}<span>${p.elements.length}/15 elements</span></div></article>`}
@@ -94,7 +109,7 @@ function renderExplore(){
  $("clear-year").disabled=state.min===years[0]&&state.max===years.at(-1);
  const chips=[];
  if(state.query.trim())chips.push(["query","Search: "+state.query]);
- if(state.venue)chips.push(["venue",state.venue]);
+ if(state.venue)chips.push(["venue",venueLabel(state.venue)]);
  if(state.min!==years[0]||state.max!==years.at(-1))chips.push(["range",state.min===state.max?String(state.min):state.min+"–"+state.max]);
  for(const id of state.terms)chips.push([id,displayLabel(id)]);
  $("active-filters").innerHTML=chips.map(([id,str])=>`<button class="filter-chip" type="button" data-remove="${esc(id)}" aria-label="Remove filter: ${esc(str)}">${ELEMENT_ICONS[id]?elementIcon(id):""}<span class="chip-label">${esc(str)}</span><span class="chip-remove">×</span></button>`).join("");
@@ -114,7 +129,7 @@ function exportCsv(){
 function showPaper(id){
  const p=byId.get(id);if(!p)return;dialogOrigin=document.activeElement;
  const doiUrl="https://doi.org/"+p.doi.split("/").map(encodeURIComponent).join("/");
- $("paper-detail").innerHTML=`<div class="detail-top"><div class="section-kicker">Paper record · Corpus ID ${esc(p.id)}</div><button class="close-button" data-action="close-detail" aria-label="Close paper details">×</button></div><div class="detail-body"><div class="paper-meta"><span class="paper-year">${p.year}</span><span>·</span><span>${esc(p.venue)}</span></div><h2 id="detail-title">${esc(p.title)}</h2><div class="detail-buttons"><a class="primary-button" href="${esc(doiUrl)}" target="_blank" rel="noopener noreferrer">Open paper via DOI</a><button class="outline-button" data-copy="${esc(p.doi)}">Copy DOI</button><button class="outline-button" data-copy="${esc(p.title+" ("+p.year+"). "+p.venue+". https://doi.org/"+p.doi)}">Copy reference</button></div><div class="detail-doi">${esc(p.doi)}</div><section class="detail-section"><h3>Abstract</h3><p>${esc(p.abstract)}</p></section><section class="detail-section"><h3>Coded taxonomy · ${p.elements.length} of 15 elements</h3><div class="detail-tax-grid">${dims.map(d=>`<div class="detail-dim" style="${theme(d)}"><div class="detail-dim-title">${esc(displayLabel(d.id))}</div>${d.elements.filter(e=>has(p,e.id)).map(e=>`<button class="element-chip" data-jump-term="${e.id}">${elementIcon(e.id)}<span>${esc(displayLabel(e.id))}</span></button>`).join("")||'<span class="muted">No coded elements</span>'}</div>`).join("")}</div><p style="font-size:.79rem;margin-top:12px">Click an element to find other papers with the same coding. Classifications are from the supplied CSV, not inferred from the abstract.</p></section></div>`;
+ $("paper-detail").innerHTML=`<div class="detail-top"><div class="section-kicker">Paper record · Corpus ID ${esc(p.id)}</div><button class="close-button" data-action="close-detail" aria-label="Close paper details">×</button></div><div class="detail-body"><div class="paper-meta"><span class="paper-year">${p.year}</span><span>·</span><span>${esc(p.venue)}</span></div><h2 id="detail-title">${esc(p.title)}</h2><div class="detail-buttons"><a class="primary-button" href="${esc(doiUrl)}" target="_blank" rel="noopener noreferrer">Open paper via DOI</a><button class="outline-button" data-copy="${esc(p.doi)}">Copy DOI</button><button class="outline-button" data-copy="${esc(p.title+" ("+p.year+"). "+p.venue+". https://doi.org/"+p.doi)}">Copy reference</button></div><div class="detail-doi">${esc(p.doi)}</div><section class="detail-section"><h3>Abstract</h3><p>${esc(p.abstract)}</p></section><section class="detail-section"><h3>Coded taxonomy · ${p.elements.length} of 15 elements</h3><div class="detail-tax-grid">${dims.filter(d=>has(p,d.id)).map(d=>`<div class="detail-dim" style="${theme(d)}"><div class="detail-dim-title">${esc(displayLabel(d.id))}</div>${d.elements.filter(e=>has(p,e.id)).map(e=>`<button class="element-chip" data-jump-term="${e.id}">${elementIcon(e.id)}<span>${esc(displayLabel(e.id))}</span></button>`).join("")}</div>`).join("")}</div><p style="font-size:.79rem;margin-top:12px">Click an element to find other papers with the same coding. Classifications are from the supplied CSV, not inferred from the abstract.</p></section></div>`;
  $("paper-dialog").showModal();$("paper-dialog").scrollTop=0;
 }
 function renderTaxonomy(){
@@ -151,16 +166,42 @@ function matrixLegend(container,max,share,diagonal=false){
 function matrixRowLabel(e){
  return `<th scope="row" class="row-label" style="${theme(dimBy(e.id))}"><button type="button" data-jump-term="${e.id}">${elementIcon(e.id)}<span>${esc(displayLabel(e.id))}</span></button></th>`;
 }
+// A single table keeps annual totals and venue counts on one shared year axis.
+function renderVenueMatrix(ys){
+ const container=$("venue-heatmap");
+ const selectedTotal=ys.reduce((sum,y)=>sum+yearPapers[y].length,0);
+ const volumeMax=Math.max(1,...ys.map(y=>yearPapers[y].length));
+ const targetStep=Math.max(1,volumeMax/3);
+ const magnitude=10**Math.floor(Math.log10(targetStep));
+ const step=[1,2,5,10].map(n=>n*magnitude).find(n=>n>=targetStep);
+ const axisMax=Math.ceil(volumeMax/step)*step;
+ const ticks=Array.from({length:Math.round(axisMax/step)+1},(_,i)=>i*step);
+ $("publication-period-summary").textContent=`${selectedTotal} papers · ${ys[0]}${ys.length>1?"–"+ys.at(-1):""}`;
+ const counts=venueGroups.map(g=>Object.fromEntries(years.map(y=>[y,yearPapers[y].filter(p=>matchesVenue(p,g.key)).length])));
+ const max=Math.max(1,...counts.flatMap(c=>Object.values(c)));
+ container.innerHTML=`<table class="heatmap matrix-table venue-matrix publication-matrix" style="--matrix-cols:${ys.length}" aria-label="Annual publication counts and venue distribution"><colgroup><col class="matrix-label-col">${ys.map(()=>"<col>").join("")}</colgroup><thead><tr class="publication-bars"><td class="row-label publication-y-axis-cell"><div class="publication-axis"><span class="publication-axis-title">Papers per year</span><div class="publication-axis-track">${ticks.map(t=>`<span class="publication-axis-tick" style="bottom:${t/axisMax*100}%"><span>${t}</span></span>`).join("")}</div></div></td>${ys.map(y=>{
+  const n=yearPapers[y].length;
+  return `<td headers="venue-year-${y}"><button type="button" class="bar-column" style="--bar-ratio:${n/axisMax}" data-year="${y}" data-action="jump-year" aria-label="${y}: ${n} papers" title="${y}: ${n} papers"><span class="bar-number">${n}</span><span class="bar-fill"></span></button></td>`;
+ }).join("")}</tr></thead><tbody>${venueGroups.map((g,i)=>`<tr class="${g.key===otherVenueKey?"venue-others":""}"><th id="venue-row-${i}" scope="row" class="row-label"><span class="venue-row-label" title="${g.key===otherVenueKey?"All venues other than TVCG, VIS, EuroVis, CHI, InfoVis and VAST":esc(g.label)}">${esc(g.label)}</span></th>${ys.map(y=>{
+  const n=counts[i][y],title=`${g.label} · ${y}: ${n} ${n===1?"paper":"papers"}`;
+  return `<td headers="venue-row-${i} venue-year-${y}">${n?`<button type="button" class="heatcell matrix-cell" style="${matrixCellStyle(n/max)}" data-jump-venue="${esc(g.key)}" data-jump-year="${y}" title="${esc(title)}" aria-label="${esc(title)}">${matrixValue(n)}</button>`:`<span class="matrix-cell venue-zero" style="${matrixCellStyle(0)}" title="${esc(title)}" aria-label="${esc(title)}">${matrixValue("0")}</span>`}</td>`;
+ }).join("")}</tr>`).join("")}</tbody><tfoot><tr class="publication-year-row"><td class="row-label" aria-hidden="true"></td>${ys.map(y=>`<th id="venue-year-${y}" scope="col" class="matrix-year"><span>${y}</span></th>`).join("")}</tr></tfoot></table>`;
+ matrixLegend(container,max,false);
+}
 function renderAnnualMatrix(ys){
  const share=state.metric==="share";
- const max=share?100:Math.max(1,...elements.flatMap(e=>ys.map(y=>trendMetric(yearPapers[y],e.id))));
+ const columns=[...ys,"Total"];
+ const max=share?100:Math.max(1,...elements.map(e=>totals[e.id]));
  const container=$("heatmap");
- container.innerHTML=`<table class="heatmap matrix-table annual-matrix" style="--matrix-cols:${ys.length}"><colgroup><col class="matrix-label-col">${ys.map(()=>"<col>").join("")}</colgroup><thead><tr><th class="row-label" scope="col">Animation element</th>${ys.map(y=>`<th scope="col" class="matrix-year"><span>${y}</span><small title="${yearPapers[y].length} papers published in ${y}">n=${yearPapers[y].length}</small></th>`).join("")}</tr></thead><tbody>${elements.map((e,i)=>`<tr class="${i&&i%3===0?"matrix-row-start":""}">${matrixRowLabel(e)}${ys.map(y=>{
-  const arr=yearPapers[y],c=count(arr,e.id),value=trendMetric(arr,e.id);
+ container.innerHTML=`<table class="heatmap matrix-table annual-matrix" style="--matrix-cols:${columns.length}"><colgroup><col class="matrix-label-col">${columns.map(()=>"<col>").join("")}</colgroup><thead><tr><th class="row-label" scope="col">Animation element</th>${columns.map(y=>{
+  const isTotal=y==="Total",arr=isTotal?papers:yearPapers[y];
+  return `<th scope="col" class="matrix-year${isTotal?" matrix-total":""}"><span>${y}</span><small title="${arr.length} papers ${isTotal?"in the full corpus":"published in "+y}">n=${arr.length}</small></th>`;
+ }).join("")}</tr></thead><tbody>${elements.map((e,i)=>`<tr class="${i&&i%3===0?"matrix-row-start":""}">${matrixRowLabel(e)}${columns.map(y=>{
+  const isTotal=y==="Total",arr=isTotal?papers:yearPapers[y],c=count(arr,e.id),value=trendMetric(arr,e.id);
   const unavailable=share&&!arr.length;
   const shown=unavailable?"—":formatMetric(value);
-  const title=unavailable?`${displayLabel(e.id)} · ${y}: No papers in corpus`:`${displayLabel(e.id)} · ${y}: ${c}/${arr.length} papers`;
-  return `<td><button type="button" class="heatcell matrix-cell${unavailable?" matrix-unavailable":""}" style="${matrixCellStyle(value/max)}" data-jump-term="${e.id}" data-jump-year="${y}" title="${esc(title)}" aria-label="${esc(title+", "+shown)}"${unavailable?" disabled":""}>${matrixValue(shown,unavailable)}</button></td>`;
+  const title=unavailable?`${displayLabel(e.id)} · ${y}: No papers in corpus`:`${displayLabel(e.id)} · ${isTotal?"Total (all years)":y}: ${c}/${arr.length} papers`;
+  return `<td${isTotal?' class="matrix-total"':""}><button type="button" class="heatcell matrix-cell${unavailable?" matrix-unavailable":""}" style="${matrixCellStyle(value/max)}" data-jump-term="${e.id}"${isTotal?"":` data-jump-year="${y}"`} title="${esc(title)}" aria-label="${esc(title+", "+shown)}"${unavailable?" disabled":""}>${matrixValue(shown,unavailable)}</button></td>`;
  }).join("")}</tr>`).join("")}</tbody></table>`;
  matrixLegend(container,max,share);
 }
@@ -230,10 +271,11 @@ function renderElementRegressions(ys){
 function renderTrends(){
  const recent=years.filter(y=>y>=2020);
  const ys=state.period==="recent"&&recent.length?recent:years;
- const periodPapers=papers.filter(p=>ys.includes(p.year));
  $("metric-count").setAttribute("aria-pressed",state.metric==="count");$("metric-share").setAttribute("aria-pressed",state.metric==="share");$("all-period").setAttribute("aria-pressed",state.period==="all");$("recent-period").setAttribute("aria-pressed",state.period==="recent");
  $("trend-metric-label").textContent=state.metric==="share"?"Annual share (%) · percentage points per year":"Annual paper count · papers per year";
- timeline($("trend-volume"),ys,periodPapers);
+ const publicationScroll=$("venue-heatmap").scrollLeft;
+ renderVenueMatrix(ys);
+ $("venue-heatmap").scrollLeft=publicationScroll;
  renderElementRegressions(ys);
  renderAnnualMatrix(ys);
  renderCooccurrenceMatrix();
@@ -245,12 +287,13 @@ function handleRoute(){
  if(scrollTarget&&state.route==="explore"){scrollTarget=false;requestAnimationFrame(()=>$("library-section").scrollIntoView({behavior:animationsPaused?"instant":"smooth"}))}else window.scrollTo(0,0);
  requestAnimationFrame(()=>drawAll(performance.now()));
 }
-document.addEventListener("click",async ev=>{
+listen(document,"click",async ev=>{
  const point=ev.target.closest("[data-regression-term]");
  if(point){jumpToLibrary({terms:[point.dataset.regressionTerm],year:+point.dataset.regressionYear});return;}
  const b=ev.target.closest("button");
  if(b){
   if(b.dataset.toggleTerm){toggleTerm(b.dataset.toggleTerm);return}
+  if(b.dataset.jumpVenue){jumpToLibrary({venue:b.dataset.jumpVenue,year:+b.dataset.jumpYear});return}
   if(b.dataset.jumpTerm){jumpToLibrary({terms:[b.dataset.jumpTerm],year:b.dataset.jumpYear?+b.dataset.jumpYear:null});return}
   if(b.dataset.pair){jumpToLibrary({terms:b.dataset.pair.split(",")});return}
   if(b.dataset.action==="filter-year"){const y=+b.dataset.year;if(state.min===y&&state.max===y)setRange(years[0],years.at(-1));else setRange(y,y);return}
@@ -265,19 +308,19 @@ document.addEventListener("click",async ev=>{
  }
  const card=ev.target.closest("[data-paper-card]");if(card&&!ev.target.closest("a,button"))showPaper(card.dataset.paperCard);
 });
-document.addEventListener("keydown",ev=>{
+listen(document,"keydown",ev=>{
  const p=ev.target.closest("[data-regression-term]");
  if(p&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();jumpToLibrary({terms:[p.dataset.regressionTerm],year:+p.dataset.regressionYear});}
 });
-$("paper-dialog").addEventListener("click",e=>{if(e.target===$("paper-dialog"))$("paper-dialog").close()});
-$("paper-dialog").addEventListener("close",()=>{if(dialogOrigin?.isConnected)dialogOrigin.focus({preventScroll:true})});
+listen($("paper-dialog"),"click",e=>{if(e.target===$("paper-dialog"))$("paper-dialog").close()});
+listen($("paper-dialog"),"close",()=>{if(dialogOrigin?.isConnected)dialogOrigin.focus({preventScroll:true})});
 $("sort").onchange=e=>{state.sort=e.target.value;state.page=1;renderExplore()};
 for(const mode of ["grid","list"])$(""+mode+"-mode").onclick=()=>{state.view=mode;$("grid-mode").setAttribute("aria-pressed",mode==="grid");$("list-mode").setAttribute("aria-pressed",mode==="list");renderExplore()};
 $("clear-year").onclick=()=>setRange(years[0],years.at(-1));
 $("export").onclick=exportCsv;
 for(const metric of ["count","share"])$("metric-"+metric).onclick=()=>{state.metric=metric;renderTrends()};
 for(const period of ["all","recent"])$(period+"-period").onclick=()=>{state.period=period;renderTrends()};
-window.addEventListener("hashchange",handleRoute);
+listen(window,"hashchange",handleRoute);
 /* Original, schematic teaching diagrams; no paper artwork is reproduced. */
 function drawDiagram(canvas,time){
  const bounds=canvas.getBoundingClientRect();if(bounds.width<2||bounds.height<2)return;
@@ -371,11 +414,64 @@ function drawDiagram(canvas,time){
  }
  }
 }
-let lastFrame=0;
+let lastFrame=0, frameId=0;
 function drawAll(t){document.querySelectorAll(".demo-canvas").forEach(c=>{const r=c.getBoundingClientRect();if(r.bottom>=0&&r.top<=innerHeight&&r.width>0)drawDiagram(c,t)})}
-function animationLoop(t){if(!animationsPaused&&t-lastFrame>80){drawAll(t);lastFrame=t}requestAnimationFrame(animationLoop)}
+function animationLoop(t){if(!animationsPaused&&t-lastFrame>80){drawAll(t);lastFrame=t}frameId=requestAnimationFrame(animationLoop)}
 function syncMotion(){$("motion-toggle").setAttribute("aria-pressed",animationsPaused);$("motion-toggle").title=animationsPaused?"Resume illustrative animations":"Pause illustrative animations";$("motion-toggle").querySelector(".motion-label").textContent=animationsPaused?"Play animation":"Pause animation";$("motion-toggle").querySelector(".motion-symbol").textContent=animationsPaused?"▶":"Ⅱ"}
 $("motion-toggle").onclick=()=>{animationsPaused=!animationsPaused;syncMotion();drawAll(performance.now())};
-window.addEventListener("resize",()=>drawAll(performance.now()));
-window.addEventListener("scroll",()=>{if(animationsPaused)drawAll(performance.now())},{passive:true});
-initializeOverview();initFilters();syncFilters();renderTaxonomy();renderExplore();syncMotion();handleRoute();requestAnimationFrame(animationLoop);
+listen(window,"resize",()=>drawAll(performance.now()));
+listen(window,"scroll",()=>{if(animationsPaused)drawAll(performance.now())},{passive:true});
+initializeOverview();initFilters();syncFilters();renderTaxonomy();renderExplore();syncMotion();handleRoute();frameId=requestAnimationFrame(animationLoop);
+return ()=>{controller.abort();cancelAnimationFrame(frameId);clearTimeout(toastTimer);if($("paper-dialog").open)$("paper-dialog").close();$("toast").hidden=true;};
+
+}
+const $=id=>document.getElementById(id);
+let dispose=null;
+function show(text,label,warning=""){
+  const data=window.AtlasCSV.parseAtlas(text);
+  if(dispose) dispose();
+  $("main").hidden=false;
+  $("atlas-footer").hidden=false;
+  $("data-status").hidden=true;
+  $("csv-source").textContent=label+" · "+data.papers.length+" papers · A1–E3";
+  $("csv-error").textContent=warning;
+  $("sort").value="newest";
+  $("grid-mode").setAttribute("aria-pressed","true");
+  $("list-mode").setAttribute("aria-pressed","false");
+  dispose=mountAtlas(data);
+}
+function fail(e){
+  $("main").hidden=true;$("atlas-footer").hidden=true;$("data-status").hidden=false;
+  $("data-status-title").textContent="Paper library could not load (ABCDE edition)";
+  $("data-status-message").textContent=e.message;
+  $("data-actions").hidden=false;
+}
+async function importFile(file){
+  if(!file)return;
+  try {show(await file.text(),"Imported: "+file.name);}
+  catch(e){if(dispose){$("csv-error").textContent="CSV was not loaded: "+e.message;}else fail(e);}
+}
+$("import-csv").onclick=()=>$("import-file").click();
+$("import-file").onchange=e=>{importFile(e.target.files[0]);e.target.value="";};
+$("csv-file").onchange=e=>{importFile(e.target.files[0]);e.target.value="";};
+async function boot(){
+  if(location.protocol!=="http:"&&location.protocol!=="https:"){
+    fail(new Error("Open this atlas through localhost to load papers.csv automatically, or choose a CSV file below."));
+    return;
+  }
+  $("data-status-title").textContent="Loading paper library…";
+  $("data-status-message").textContent="Reading the current papers.csv file.";
+  $("data-actions").hidden=true;
+  try{
+    const response=await fetch("papers.csv",{cache:"no-store"});
+    if(!response.ok)throw new Error("papers.csv returned HTTP "+response.status+". Make sure the CSV is in the same folder as index.html.");
+    show(await response.text(),"Current papers.csv");
+  }catch(e){
+    if(dispose){$("csv-error").textContent="CSV was not loaded: "+e.message;}
+    else fail(e);
+  }
+}
+$("retry-data").onclick=boot;
+boot();
+})();
+

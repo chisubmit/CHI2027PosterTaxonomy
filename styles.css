@@ -168,3 +168,45 @@ dialog{border:1px solid var(--line);background:var(--white);color:var(--ink);bor
   .matrix-scale {margin-left:0;}
 }
 @media(max-width:460px) { .matrix-scale {flex-wrap:wrap; gap:5px;} }
+
+.atlas-data-tools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px}.atlas-data-tools .muted{font-size:.76rem}.atlas-data-tools input{display:none}.atlas-data-tools [role="alert"]{color:#a73820;font-size:.8rem;flex-basis:100%;white-space:pre-wrap}.atlas-data-tools [role="alert"]:empty{display:none}.library-heading .outline-button{white-space:nowrap}
+
+/* Distinguish the all-years total from annual cells. */
+.annual-matrix .matrix-total { border-left:1px solid var(--line); padding-left:4px; }
+.annual-matrix thead .matrix-total { color:var(--ink); font-weight:700; }
+.annual-matrix .matrix-total .matrix-number { font-weight:700; }
+
+/* Venue matrix: same neutral count scale and editorial spacing as the atlas. */
+.matrix-table.venue-matrix { --matrix-label-width: 136px; }
+.venue-matrix .venue-row-label { display:block; padding:4px 9px; font-size:.79rem; font-weight:500; }
+.venue-matrix .venue-zero { color:var(--muted); opacity:.65; cursor:default; }
+.venue-matrix .venue-zero:hover { outline:none; color:var(--muted); }
+.venue-matrix .venue-others > th,.venue-matrix .venue-others > td { border-top:1px solid var(--line); padding-top:4px; }
+@media(max-width:780px){.matrix-table.venue-matrix{--matrix-label-width:116px}}
+
+/* One publication matrix: shared columns, count axis, and a true zero baseline. */
+.publication-scroll { scroll-behavior:auto; }
+.publication-matrix { --publication-plot:136px; --publication-headroom:20px; --publication-gap:16px; --publication-axis-color:#a29f95; }
+.publication-matrix .publication-bars td { height:calc(var(--publication-plot) + var(--publication-headroom) + var(--publication-gap)); vertical-align:bottom; padding:0 0 var(--publication-gap); }
+.publication-matrix .publication-bars .bar-column { display:block; position:relative; width:100%; height:calc(var(--publication-plot) + var(--publication-headroom)); padding:0; }
+.publication-matrix .publication-bars .bar-column::after { content:""; position:absolute; bottom:0; left:-1px; right:-1px; border-bottom:1px solid var(--publication-axis-color); pointer-events:none; }
+.publication-matrix .publication-bars td:last-child .bar-column::after { right:0; }
+.publication-matrix .publication-bars .bar-fill { position:absolute; left:50%; bottom:0; transform:translateX(-50%); height:calc(var(--publication-plot) * var(--bar-ratio)); min-height:0; }
+.publication-matrix .publication-bars .bar-number { position:absolute; bottom:calc(var(--publication-plot) * var(--bar-ratio) + 5px); left:50%; transform:translateX(-50%); font-variant-numeric:tabular-nums; }
+.publication-matrix .publication-bars .publication-y-axis-cell { text-align:left; padding:0 0 var(--publication-gap); }
+.publication-axis { height:calc(var(--publication-plot) + var(--publication-headroom)); position:relative; color:var(--muted); }
+.publication-axis-title { position:absolute; left:9px; top:calc(var(--publication-headroom) + var(--publication-plot) / 2); writing-mode:vertical-rl; transform:translateY(-50%) rotate(180deg); font-size:.8rem; font-weight:500; color:var(--ink); white-space:nowrap; }
+.publication-axis-track { position:absolute; bottom:0; right:0; height:var(--publication-plot); width:48px; border-right:1px solid var(--publication-axis-color); }
+.publication-axis-track::after { content:""; position:absolute; right:-3px; bottom:0; width:3px; border-bottom:1px solid var(--publication-axis-color); }
+.publication-axis-tick { position:absolute; right:0; width:100%; height:0; font-size:.72rem; font-variant-numeric:tabular-nums; }
+.publication-axis-tick::after { content:""; position:absolute; right:0; bottom:0; width:5px; border-bottom:1px solid var(--publication-axis-color); }
+.publication-axis-tick > span { position:absolute; right:9px; top:0; transform:translateY(-50%); line-height:1; }
+.publication-matrix .publication-year-row th { padding:8px 0 2px; vertical-align:top; font-size:.74rem; font-weight:500; color:var(--muted); text-align:center; }
+.publication-matrix .publication-year-row .row-label { background:var(--white); }
+
+/* Home timeline: one fixed plot scale and baseline, regardless of filters. */
+#timeline-chart .bar-container { --timeline-plot-height:60px; --timeline-axis-space:20px; }
+#timeline-chart .bar-column { display:block; position:relative; padding:0; }
+#timeline-chart .bar-fill { position:absolute; left:50%; bottom:var(--timeline-axis-space); transform:translateX(-50%); height:calc(var(--timeline-plot-height) * var(--timeline-ratio)); min-height:0; }
+#timeline-chart .bar-number { position:absolute; left:50%; bottom:calc(var(--timeline-axis-space) + var(--timeline-plot-height) * var(--timeline-ratio) + 4px); transform:translateX(-50%); font-variant-numeric:tabular-nums; }
+#timeline-chart .bar-year { position:absolute; bottom:0; left:50%; transform:translateX(-50%); }
