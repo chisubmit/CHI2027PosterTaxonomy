@@ -62,15 +62,33 @@ function jumpToLibrary({terms=[],year=null,venue=""}={}){
  if($("paper-dialog").open)$("paper-dialog").close();
  Object.assign(state,{query:"",venue,min:year??years[0],max:year??years.at(-1),page:1});
  state.terms=new Set(terms);syncFilters();renderExplore();
+ if(matchMedia("(max-width:780px)").matches)setMobileFilters(false);
  if(location.hash!=="#explore"){scrollTarget=true;location.hash="explore"}else{$("library-section").scrollIntoView({behavior:animationsPaused?"instant":"smooth"})}
+}
+function setMobileFilters(expanded){
+ const filters=$("filters"),toggle=$("mobile-filter-toggle");
+ filters.dataset.mobileExpanded=String(expanded);
+ toggle.setAttribute("aria-expanded",String(expanded));
+ updateMobileFilterLabel();
+}
+function updateMobileFilterLabel(){
+ const toggle=$("mobile-filter-toggle");
+ if(!toggle)return;
+ const count=state.terms.size+Number(!!state.venue)+Number(state.min!==years[0]||state.max!==years.at(-1));
+ const expanded=toggle.getAttribute("aria-expanded")==="true";
+ toggle.querySelector(".mobile-filter-label").textContent=(expanded?"Hide filters":"More filters")+(count?" ("+count+")":"");
 }
 function initFilters(){
  const yearOpts=years.map(y=>`<option value="${y}">${y}</option>`).join("");
  $("filters").innerHTML=`<div class="filter-heading"><h2>Filters</h2><button type="button" class="plain" id="reset-filters">Clear all</button></div>
  <div class="filter-block" style="border:0;margin-top:0;padding-top:0"><label class="filter-label" for="search">Find a paper</label><div class="search-wrap"><input id="search" type="search" placeholder="Title, abstract, DOI…" autocomplete="off"></div></div>
- <div class="filter-block"><label class="filter-label" for="venue">Publication venue</label><select id="venue"><option value="">All venues</option><option value="${esc(otherVenueKey)}">Others (${papers.filter(p=>matchesVenue(p,otherVenueKey)).length})</option>${[...new Set([...venues,...majorVenues])].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${esc(v)}">${esc(v)} (${papers.filter(p=>p.venue===v).length})</option>`).join("")}</select></div>
+ <button id="mobile-filter-toggle" class="mobile-only outline-button mobile-filter-toggle" type="button" aria-expanded="false" aria-controls="advanced-filters"><span class="mobile-filter-label">More filters</span><span class="filter-chevron" aria-hidden="true">⌄</span></button>
+ <div id="advanced-filters" class="advanced-filters"><div class="filter-block"><label class="filter-label" for="venue">Publication venue</label><select id="venue"><option value="">All venues</option><option value="${esc(otherVenueKey)}">Others (${papers.filter(p=>matchesVenue(p,otherVenueKey)).length})</option>${[...new Set([...venues,...majorVenues])].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${esc(v)}">${esc(v)} (${papers.filter(p=>p.venue===v).length})</option>`).join("")}</select></div>
  <div class="filter-block"><span class="filter-label">Publication years</span><div class="year-selects"><select id="year-min" aria-label="From publication year">${yearOpts}</select><span>–</span><select id="year-max" aria-label="To publication year">${yearOpts}</select></div></div>
- <div class="filter-block filter-taxonomy"><div class="filter-label">Animation taxonomy</div><div class="filter-subtitle">Papers must match every selected filter. Counts refer to the full corpus.</div><div class="filter-dim-groups">${dims.map(d=>`<div class="filter-dim" style="${theme(d)}"><div class="filter-dim-head"><span>${esc(displayLabel(d.id))}</span><button data-toggle-term="${d.id}" id="filter-${d.id}" type="button" aria-pressed="false">Select</button></div>${d.elements.map(e=>`<label class="filter-option"><input type="checkbox" data-element="${e.id}" id="filter-${e.id}"><span class="filter-element-label">${elementIcon(e.id)}<span>${esc(displayLabel(e.id))}</span></span><small class="option-count">${totals[e.id]}</small></label>`).join("")}</div>`).join("")}</div></div>`;
+ <div class="filter-block filter-taxonomy"><div class="filter-label">Animation taxonomy</div><div class="filter-subtitle">Papers must match every selected filter. Counts refer to the full corpus.</div><div class="filter-dim-groups">${dims.map(d=>`<div class="filter-dim" style="${theme(d)}"><div class="filter-dim-head"><span>${esc(displayLabel(d.id))}</span><button data-toggle-term="${d.id}" id="filter-${d.id}" type="button" aria-pressed="false">Select</button></div>${d.elements.map(e=>`<label class="filter-option"><input type="checkbox" data-element="${e.id}" id="filter-${e.id}"><span class="filter-element-label">${elementIcon(e.id)}<span>${esc(displayLabel(e.id))}</span></span><small class="option-count">${totals[e.id]}</small></label>`).join("")}</div>`).join("")}</div></div><button id="mobile-filter-done" class="mobile-only primary-button mobile-filter-done" type="button">Show matching papers</button></div>`;
+ setMobileFilters(false);
+ listen($("mobile-filter-toggle"),"click",()=>setMobileFilters($("mobile-filter-toggle").getAttribute("aria-expanded")!=="true"));
+ listen($("mobile-filter-done"),"click",()=>{setMobileFilters(false);$("library-title").scrollIntoView({block:"start",behavior:animationsPaused?"instant":"smooth"});});
  listen($("search"),"input",e=>{state.query=e.target.value;state.page=1;renderExplore()});
  listen($("venue"),"change",e=>{state.venue=e.target.value;state.page=1;renderExplore()});
  listen($("year-min"),"change",e=>setRange(+e.target.value,Math.max(+e.target.value,state.max)));
@@ -99,7 +117,7 @@ function timeline(parent,ys,arr,selectYear=false){
  parent.innerHTML=`<div class="bar-container" style="--bars:${ys.length}">${ys.map(y=>`<button type="button" class="bar-column ${selectYear&&y>=state.min&&y<=state.max&&(state.min!==years[0]||state.max!==years.at(-1))?"active":""}" data-year="${y}" data-action="${selectYear?"filter-year":"jump-year"}" style="--timeline-ratio:${m[y]/max}" aria-label="${y}: ${m[y]} papers" title="${y}: ${m[y]} papers"><span class="bar-number">${m[y]}</span><span class="bar-fill"></span><span class="bar-year">${y}</span></button>`).join("")}</div>`;
 }
 function fingerprint(p){return `<div class="fingerprint" aria-label="${esc(p.elements.map(displayLabel).join(", "))}">${dims.map(d=>`<div class="finger-dim" style="${theme(d)}" title="${esc(displayLabel(d.id))}">${d.elements.map(e=>`<span class="finger-mark ${has(p,e.id)?"coded":""}" title="${esc(displayLabel(e.id)+(has(p,e.id)?" · coded":" · not coded"))}">${elementIcon(e.id)}</span>`).join("")}</div>`).join("")}</div>`}
-function paperCard(p){return `<article class="paper-card" data-paper-card="${esc(p.id)}"><div class="paper-meta"><span class="paper-year">${p.year}</span><span class="bullet">·</span><span class="paper-venue" title="${esc(p.venue)}">${esc(p.venue)}</span></div><h3><button type="button" class="paper-title-button" data-paper="${esc(p.id)}">${esc(p.title)}</button></h3><p class="paper-excerpt">${esc(p.abstract)}</p><div class="paper-bottom">${fingerprint(p)}<span>${p.elements.length}/15 elements</span></div></article>`}
+function paperCard(p){return `<article class="paper-card" data-paper-card="${esc(p.id)}"><div class="paper-meta"><span class="paper-year">${p.year}</span><span class="bullet">·</span><span class="paper-venue" title="${esc(p.venue)}">${esc(p.venue)}</span></div><h3><button type="button" class="paper-title-button" data-paper="${esc(p.id)}">${esc(p.title)}</button></h3>${state.view==="grid"?`<div class="grid-teaser" data-grid-teaser="${esc(p.id)}"></div>`:""}<p class="paper-excerpt">${esc(p.abstract)}</p><div class="paper-bottom">${fingerprint(p)}<span>${p.elements.length}/15 elements</span></div>${state.view==="list"?`<div class="list-teaser" data-list-teaser="${esc(p.id)}"></div>`:""}</article>`}
 function renderExplore(){
  const base=filterBase(),arr=sortResults(base.filter(p=>p.year>=state.min&&p.year<=state.max));
  const pageCount=Math.max(1,Math.ceil(arr.length/pageSize));state.page=Math.min(state.page,pageCount);
@@ -113,10 +131,15 @@ function renderExplore(){
  if(state.min!==years[0]||state.max!==years.at(-1))chips.push(["range",state.min===state.max?String(state.min):state.min+"–"+state.max]);
  for(const id of state.terms)chips.push([id,displayLabel(id)]);
  $("active-filters").innerHTML=chips.map(([id,str])=>`<button class="filter-chip" type="button" data-remove="${esc(id)}" aria-label="Remove filter: ${esc(str)}">${ELEMENT_ICONS[id]?elementIcon(id):""}<span class="chip-label">${esc(str)}</span><span class="chip-remove">×</span></button>`).join("");
+ updateMobileFilterLabel();
  const start=(state.page-1)*pageSize;
  $("results-count").innerHTML=`<strong>${arr.length}</strong> matching papers <span class="muted">/ ${papers.length} total</span>${arr.length>pageSize?` · ${start+1}–${Math.min(arr.length,start+pageSize)}`:""}`;
  $("paper-grid").classList.toggle("list",state.view==="list");
  $("paper-grid").innerHTML=arr.length?arr.slice(start,start+pageSize).map(paperCard).join(""):`<div class="empty-state"><h3>No matching papers</h3><p>Try removing a filter, changing the search, or widening the date range.</p><button class="outline-button" data-action="reset">Clear filters</button></div>`;
+ $("paper-grid").querySelectorAll("[data-list-teaser], [data-grid-teaser]").forEach(slot=>{
+  const paper=byId.get(slot.dataset.gridTeaser??slot.dataset.listTeaser);
+  if(paper)renderTeaserImage(paper,slot,false);
+ });
  $("pagination").innerHTML=pageCount>1?`<button data-page="${state.page-1}" ${state.page===1?"disabled":""}>Previous</button>${Array.from({length:pageCount},(_,i)=>`<button data-page="${i+1}" class="${state.page===i+1?"active":""}" ${state.page===i+1?'aria-current="page"':""}>${i+1}</button>`).join("")}<button data-page="${state.page+1}" ${state.page===pageCount?"disabled":""}>Next</button>`:"";
  $("export").disabled=!arr.length;
 }
@@ -126,11 +149,65 @@ function exportCsv(){
  const lines=[headers,...arr.map(p=>[p.id,p.venue,p.year,p.title,p.doi,p.abstract,...elements.map(e=>has(p,e.id)?"1":"")])].map(row=>row.map(quote).join(",")).join("\r\n");
  const link=document.createElement("a");link.href=URL.createObjectURL(new Blob(["\ufeff",lines],{type:"text/csv;charset=utf-8"}));link.download="NarVis_Animation_Atlas_filtered.csv";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);toast("Exported "+arr.length+" matching papers.");
 }
+// Optional local teasers use the CSV No. in grid, list and detail views.
+const TEASER_EXTENSIONS=["png","PNG","webp","jpg","jpeg","gif","avif","svg"];
+const teaserRefreshKey=Date.now().toString();
+const teaserCache=new Map();
+function resolvePaperTeaser(p){
+ const id=String(p.id).trim();
+ if(teaserCache.has(id))return teaserCache.get(id);
+ const result=new Promise(resolve=>{
+  const prefix="./_teaser/"+encodeURIComponent(id)+".";
+  function tryExtension(index){
+   if(controller.signal.aborted||index>=TEASER_EXTENSIONS.length){resolve(null);return;}
+   const url=new URL(prefix+TEASER_EXTENSIONS[index],document.baseURI);
+   const requestURL=new URL(url);
+   requestURL.searchParams.set("v",teaserRefreshKey);
+   const img=new Image();
+   img.onload=()=>{img.onload=img.onerror=null;resolve({url:url.href,requestURL:requestURL.href});};
+   img.onerror=()=>{img.onload=img.onerror=null;tryExtension(index+1);};
+   img.src=requestURL.href;
+  }
+  tryExtension(0);
+ });
+ teaserCache.set(id,result);
+ return result;
+}
+async function renderTeaserImage(p,slot,isDetail){
+ if(!slot)return;
+ const stillCurrent=()=>slot.isConnected&&!controller.signal.aborted&&(!isDetail||$("paper-dialog").open);
+ const result=await resolvePaperTeaser(p);
+ if(!result||!stillCurrent())return;
+ const img=document.createElement("img");
+ img.alt="Teaser figure for "+p.title;
+ img.className=isDetail?"paper-teaser-image":slot.dataset.gridTeaser!==undefined?"grid-teaser-image":"list-teaser-image";
+ img.decoding="async";
+ img.onload=()=>{
+  img.onload=img.onerror=null;
+  if(!stillCurrent())return;
+  if(isDetail){
+   const link=document.createElement("a");
+   link.className="paper-teaser-link";
+   link.href=result.url;link.target="_blank";link.rel="noopener noreferrer";
+   link.setAttribute("aria-label","Open teaser image for "+p.title+" in a new tab");
+   link.appendChild(img);slot.querySelector(".paper-teaser-media").replaceChildren(link);
+   slot.hidden=false;
+  }else{
+   slot.replaceChildren(img);
+   slot.classList.add("has-teaser");
+  }
+ };
+ img.onerror=()=>{img.onload=img.onerror=null;};
+ img.src=result.requestURL;
+}
+function loadPaperTeaser(p,slot){return renderTeaserImage(p,slot,true);}
+function loadListTeaser(p,slot){return renderTeaserImage(p,slot,false);}
 function showPaper(id){
  const p=byId.get(id);if(!p)return;dialogOrigin=document.activeElement;
  const doiUrl="https://doi.org/"+p.doi.split("/").map(encodeURIComponent).join("/");
- $("paper-detail").innerHTML=`<div class="detail-top"><div class="section-kicker">Paper record · Corpus ID ${esc(p.id)}</div><button class="close-button" data-action="close-detail" aria-label="Close paper details">×</button></div><div class="detail-body"><div class="paper-meta"><span class="paper-year">${p.year}</span><span>·</span><span>${esc(p.venue)}</span></div><h2 id="detail-title">${esc(p.title)}</h2><div class="detail-buttons"><a class="primary-button" href="${esc(doiUrl)}" target="_blank" rel="noopener noreferrer">Open paper via DOI</a><button class="outline-button" data-copy="${esc(p.doi)}">Copy DOI</button><button class="outline-button" data-copy="${esc(p.title+" ("+p.year+"). "+p.venue+". https://doi.org/"+p.doi)}">Copy reference</button></div><div class="detail-doi">${esc(p.doi)}</div><section class="detail-section"><h3>Abstract</h3><p>${esc(p.abstract)}</p></section><section class="detail-section"><h3>Coded taxonomy · ${p.elements.length} of 15 elements</h3><div class="detail-tax-grid">${dims.filter(d=>has(p,d.id)).map(d=>`<div class="detail-dim" style="${theme(d)}"><div class="detail-dim-title">${esc(displayLabel(d.id))}</div>${d.elements.filter(e=>has(p,e.id)).map(e=>`<button class="element-chip" data-jump-term="${e.id}">${elementIcon(e.id)}<span>${esc(displayLabel(e.id))}</span></button>`).join("")}</div>`).join("")}</div><p style="font-size:.79rem;margin-top:12px">Click an element to find other papers with the same coding. Classifications are from the supplied CSV, not inferred from the abstract.</p></section></div>`;
+ $("paper-detail").innerHTML=`<div class="detail-top"><div class="section-kicker">Paper details</div><button class="close-button" data-action="close-detail" aria-label="Close paper details">×</button></div><div class="detail-body"><div class="paper-meta"><span class="paper-year">${p.year}</span><span>·</span><span>${esc(p.venue)}</span></div><h2 id="detail-title">${esc(p.title)}</h2><div class="detail-buttons"><a class="primary-button" href="${esc(doiUrl)}" target="_blank" rel="noopener noreferrer">Open paper via DOI</a><button class="outline-button" data-copy="${esc(p.doi)}">Copy DOI</button><button class="outline-button" data-copy="${esc(p.title+" ("+p.year+"). "+p.venue+". https://doi.org/"+p.doi)}">Copy reference</button></div><div class="detail-doi">${esc(p.doi)}</div><section class="detail-section paper-teaser" id="paper-teaser" hidden><div class="paper-teaser-media"></div></section><section class="detail-section"><h3>Abstract</h3><p>${esc(p.abstract)}</p></section><section class="detail-section"><h3>Coded taxonomy · ${p.elements.length} of 15 elements</h3><div class="detail-tax-grid">${dims.filter(d=>has(p,d.id)).map(d=>`<div class="detail-dim" style="${theme(d)}"><div class="detail-dim-title">${esc(displayLabel(d.id))}</div>${d.elements.filter(e=>has(p,e.id)).map(e=>`<button class="element-chip" data-jump-term="${e.id}">${elementIcon(e.id)}<span>${esc(displayLabel(e.id))}</span></button>`).join("")}</div>`).join("")}</div><p style="font-size:.79rem;margin-top:12px">Click an element to find other papers with the same coding. Classifications are from the supplied CSV, not inferred from the abstract.</p></section></div>`;
  $("paper-dialog").showModal();$("paper-dialog").scrollTop=0;
+ loadPaperTeaser(p,$("paper-teaser"));
 }
 function renderTaxonomy(){
  $("taxonomy-content").innerHTML=dims.map(d=>`<section class="tax-section" style="${theme(d)}"><div class="tax-header"><div class="tax-dim-visual"><canvas class="dimension-icon demo-canvas" data-demo="${d.id}1" data-small="1" aria-hidden="true"></canvas></div><div><h2>${esc(displayLabel(d.id))}</h2><p>${esc(d.work)}</p></div><button class="outline-button" data-jump-term="${d.id}">Explore ${totals[d.id]} papers</button></div><div class="tax-elements">${d.elements.map((e,i)=>`<article class="element-card"><div class="demo-wrap"><canvas class="demo-canvas" data-demo="${e.id}" role="img" aria-label="Schematic illustration of ${esc(displayLabel(e.id))}"></canvas></div><div class="element-content"><span class="element-id">${esc(displayId(e.id))}</span><h3 class="icon-element-title">${elementIcon(e.id)}<span>${esc(e.name)}</span></h3><p>${esc(d.desc[i])}</p><div class="element-bottom"><span class="element-stat"><strong>${totals[e.id]}</strong> papers · ${Math.round(totals[e.id]/papers.length*100)}%</span><button class="plain" type="button" data-jump-term="${e.id}">Explore papers</button></div><div class="dim-share-track"><span style="width:${totals[e.id]/papers.length*100}%"></span></div></div></article>`).join("")}</div></section>`).join("");
@@ -167,15 +244,19 @@ function matrixRowLabel(e){
  return `<th scope="row" class="row-label" style="${theme(dimBy(e.id))}"><button type="button" data-jump-term="${e.id}">${elementIcon(e.id)}<span>${esc(displayLabel(e.id))}</span></button></th>`;
 }
 // A single table keeps annual totals and venue counts on one shared year axis.
-function renderVenueMatrix(ys){
- const container=$("venue-heatmap");
- const selectedTotal=ys.reduce((sum,y)=>sum+yearPapers[y].length,0);
+function publicationAxis(ys){
  const volumeMax=Math.max(1,...ys.map(y=>yearPapers[y].length));
  const targetStep=Math.max(1,volumeMax/3);
  const magnitude=10**Math.floor(Math.log10(targetStep));
  const step=[1,2,5,10].map(n=>n*magnitude).find(n=>n>=targetStep);
  const axisMax=Math.ceil(volumeMax/step)*step;
  const ticks=Array.from({length:Math.round(axisMax/step)+1},(_,i)=>i*step);
+ return {axisMax,ticks};
+}
+function renderVenueMatrix(ys){
+ const container=$("venue-heatmap");
+ const selectedTotal=ys.reduce((sum,y)=>sum+yearPapers[y].length,0);
+ const {axisMax,ticks}=publicationAxis(ys);
  $("publication-period-summary").textContent=`${selectedTotal} papers · ${ys[0]}${ys.length>1?"–"+ys.at(-1):""}`;
  const counts=venueGroups.map(g=>Object.fromEntries(years.map(y=>[y,yearPapers[y].filter(p=>matchesVenue(p,g.key)).length])));
  const max=Math.max(1,...counts.flatMap(c=>Object.values(c)));
@@ -214,6 +295,160 @@ function renderCooccurrenceMatrix(){
  }).join("")}</tr>`).join("")}</tbody></table>`;
  matrixLegend(container,max,false,true);
 }
+// Temporal association: one equally weighted observation per nonempty publication year.
+// Spearman is Pearson on average ranks, including tied annual values.
+function averageRanks(values){
+ const order=values.map((v,i)=>({v,i})).sort((a,b)=>a.v-b.v);
+ const ranks=new Array(values.length);
+ for(let i=0;i<order.length;){
+  let j=i+1;while(j<order.length&&order[j].v===order[i].v)j++;
+  const rank=(i+1+j)/2;
+  for(let k=i;k<j;k++)ranks[order[k].i]=rank;
+  i=j;
+ }
+ return ranks;
+}
+function pearsonCoefficient(x,y){
+ const n=x.length;
+ if(n<2||n!==y.length||x.every(v=>v===x[0])||y.every(v=>v===y[0]))return null;
+ const meanX=x.reduce((s,v)=>s+v,0)/n,meanY=y.reduce((s,v)=>s+v,0)/n;
+ let xx=0,yy=0,xy=0;
+ for(let i=0;i<n;i++){const dx=x[i]-meanX,dy=y[i]-meanY;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy;}
+ if(xx===0||yy===0)return null;
+ const r=xy/Math.sqrt(xx*yy);
+ return Math.abs(r)<1e-14?0:Math.max(-1,Math.min(1,r));
+}
+let correlationCache;
+function correlationData(ys=selectedTrendYears()){
+ const key=state.metric+"|"+ys.join(",");
+ if(correlationCache?.key===key)return correlationCache;
+ const observationYears=ys.filter(y=>yearPapers[y].length>0);
+ // Reuse the exact annual observations shown in the regression plots.
+ const series=elements.map(e=>annualElementPoints(e.id,observationYears).map(p=>p.value));
+ const ranks=series.map(averageRanks);
+ const pearson=series.map(x=>series.map(y=>pearsonCoefficient(x,y)));
+ const spearman=ranks.map(x=>ranks.map(y=>pearsonCoefficient(x,y)));
+ const combined=pearson.map((row,i)=>row.map((v,j)=>i<j?spearman[i][j]:v));
+ return correlationCache={key,observationYears,series,pearson,spearman,combined};
+}
+function temporalCorrelationSummary(data=correlationData(),ys=selectedTrendYears()){
+ const metric=state.metric==="share"?"Annual share (%)":"Annual paper count";
+ return metric+" · "+ys[0]+"–"+ys.at(-1)+" · n="+data.observationYears.length+" years";
+}
+// Data-adaptive diverging scale shared by both triangles.
+// Fit separate monotonic intensity curves to the pooled off-diagonal magnitude distributions.
+const CORR_NEG=[64,88,109],CORR_ZERO=[249,247,241],CORR_POS=[237,188,128];
+function interpolatedQuantile(sorted,p){
+ const k=(sorted.length-1)*p,i=Math.floor(k),f=k-i;
+ return sorted[i]+(sorted[Math.min(i+1,sorted.length-1)]-sorted[i])*f;
+}
+function correlationDepthCurve(magnitudes,limit){
+ const sorted=magnitudes.slice().sort((a,b)=>a-b);
+ if(sorted.length<4)return null;
+ const knots=[[0,0],[interpolatedQuantile(sorted,.25),.35],[interpolatedQuantile(sorted,.5),.62],[interpolatedQuantile(sorted,.75),.83],[limit,1]];
+ // Fall back to a smooth monotonic curve if tied quantiles cannot define distinct knots.
+ return knots.every((k,i)=>i===0||k[0]-knots[i-1][0]>1e-12)?knots:null;
+}
+function correlationScale(){
+ const data=correlationData();
+ if(data.colorScale)return data.colorScale;
+ const values=data.combined.flatMap((row,i)=>row.filter((v,j)=>i!==j&&v!==null));
+ const neg=values.filter(v=>v<0).map(v=>-v),pos=values.filter(v=>v>0);
+ // Diagonal 1.00 is excluded; round extrema outward to hundredths.
+ const bound=v=>Math.min(1,Math.max(.01,Math.ceil(v*100-1e-10)/100));
+ const negative=bound(Math.max(0,...neg)),positive=bound(Math.max(0,...pos));
+ return data.colorScale={negative,positive,negativeCurve:correlationDepthCurve(neg,negative),positiveCurve:correlationDepthCurve(pos,positive)};
+}
+function correlationDepth(magnitude,limit,curve){
+ if(magnitude<=0)return 0;
+ if(magnitude>=limit)return 1;
+ if(!curve)return Math.pow(magnitude/limit,.65);
+ for(let i=1;i<curve.length;i++){
+  const [lo,a]=curve[i-1],[hi,b]=curve[i];
+  if(magnitude<=hi)return a+(b-a)*(magnitude-lo)/(hi-lo);
+ }
+ return 1;
+}
+function correlationColor(v){
+ if(v===null)return CORR_ZERO;
+ const scale=correlationScale();
+ const end=v<0?CORR_NEG:CORR_POS,limit=v<0?scale.negative:scale.positive,curve=v<0?scale.negativeCurve:scale.positiveCurve;
+ const t=correlationDepth(Math.abs(v),limit,curve);
+ return CORR_ZERO.map((c,i)=>Math.round(c+(end[i]-c)*t));
+}
+function correlationCellColors(v){
+ const rgb=correlationColor(v);
+ return {fill:"rgb("+rgb.join(",")+")",ink:matrixLuminance(rgb)<.18?"#fffefa":"#171a1c"};
+}
+function correlationLegendValue(position){
+ const {negative,positive}=correlationScale();
+ return position<=.5?(position*2-1)*negative:(position*2-1)*positive;
+}
+function correlationLegendLabel(v){
+ if(v===0)return "0";
+ const magnitude=Number(Math.abs(v).toFixed(3)).toString();
+ return (v<0?"−":"+")+magnitude;
+}
+function correlationLegendStops(){
+ return Array.from({length:101},(_,i)=>({position:i/100,color:correlationCellColors(correlationLegendValue(i/100)).fill}));
+}
+const CORRELATION_TICKS=[0,.5,1];
+function normalizedCorrelationTick(position){return position===0?"−1":position===1?"1":"0";}
+function correlationRangeNote(){const {negative,positive}=correlationScale();return "Color endpoints correspond to r / ρ = −"+negative.toFixed(2)+" and +"+positive.toFixed(2)+"; zero is shared.";}
+function correlationFormat(v){
+ if(v===null)return "—";
+ const rounded=Math.abs(v)<.005?0:v;
+ return rounded.toFixed(2).replace("-","−");
+}
+function correlationMethod(i,j){return i<j?"Spearman ρ":i>j?"Pearson r":"Self-correlation";}
+function correlationPairSummary(data,i,j){
+ const name=displayLabel(elements[Math.min(i,j)].id)+" × "+displayLabel(elements[Math.max(i,j)].id);
+ return name+" · Pearson r = "+correlationFormat(data.pearson[i][j])+" · Spearman ρ = "+correlationFormat(data.spearman[i][j]);
+}
+const CORRELATION_COMPARE_HINT="Hover over or focus a cell to compare the same pair in both triangles.";
+function bindCorrelationComparison(container,data){
+ const table=container.querySelector(".correlation-matrix"),comparison=$("correlation-comparison");
+ if(!table||!comparison)return;
+ let hovered=null,focused=null,primary=null,mirror=null;
+ comparison.textContent=CORRELATION_COMPARE_HINT;
+ function cellFrom(target){
+  const cell=target?.closest?.("[data-correlation-row][data-correlation-col]");
+  return cell&&table.contains(cell)?cell:null;
+ }
+ function update(){
+  primary?.classList.remove("correlation-pair-primary");
+  mirror?.classList.remove("correlation-pair-mirror");
+  primary=hovered||focused;mirror=null;
+  if(!primary){comparison.textContent=CORRELATION_COMPARE_HINT;return;}
+  const i=Number(primary.dataset.correlationRow),j=Number(primary.dataset.correlationCol);
+  primary.classList.add("correlation-pair-primary");
+  if(i!==j){
+   mirror=table.querySelector(`[data-correlation-row="${j}"][data-correlation-col="${i}"]`);
+   mirror?.classList.add("correlation-pair-mirror");
+  }
+  comparison.textContent=correlationPairSummary(data,i,j);
+ }
+ table.addEventListener("pointerover",e=>{const next=cellFrom(e.target);if(next!==hovered){hovered=next;update();}});
+ table.addEventListener("pointerout",e=>{const next=cellFrom(e.relatedTarget);if(next!==hovered){hovered=next;update();}});
+ table.addEventListener("focusin",e=>{focused=cellFrom(e.target);update();});
+ table.addEventListener("focusout",e=>{focused=cellFrom(e.relatedTarget);update();});
+ table.addEventListener("pointercancel",()=>{hovered=null;update();});
+}
+function renderCorrelationMatrix(){
+ const container=$("correlation"),data=correlationData(),{combined,observationYears}=data;
+ $("correlation-total").textContent=temporalCorrelationSummary(data);
+ container.innerHTML=`<table class="heatmap matrix-table cooccurrence-matrix correlation-matrix" style="--matrix-cols:${elements.length}" aria-label="Annual temporal correlation matrix: Spearman upper-right, Pearson lower-left"><colgroup><col class="matrix-label-col">${elements.map(()=>"<col>").join("")}</colgroup><thead><tr class="correlation-method-row"><th scope="col" class="row-label correlation-pearson-label">↙ Pearson correlation (r) <small>Lower-left triangle</small></th><th colspan="${elements.length}" class="correlation-spearman-label">Spearman correlation (ρ) ↗ <small>Upper-right triangle</small></th></tr><tr><th scope="col" class="row-label">Animation element</th>${elements.map((e,j)=>`<th scope="col" class="icon-column matrix-icon-column ${j&&j%3===0?"matrix-col-start":""}" style="${theme(dimBy(e.id))}"><button type="button" class="matrix-icon-label" data-jump-term="${e.id}" aria-label="${esc(displayLabel(e.id))}" title="${esc(displayLabel(e.id))}">${elementIcon(e.id)}<span>${displayId(e.id)}</span></button></th>`).join("")}</tr></thead><tbody>${elements.map((e,i)=>`<tr class="${i&&i%3===0?"matrix-row-start":""}">${matrixRowLabel(e)}${elements.map((f,j)=>{
+  const v=combined[i][j],colors=correlationCellColors(v),method=correlationMethod(i,j);
+  const title=`${method} · ${displayLabel(e.id)} × ${displayLabel(f.id)}: ${v===null?"undefined (zero variance or fewer than two years)":v.toFixed(6)} · n=${observationYears.length} years. ${correlationPairSummary(data,i,j)}`;
+  return `<td class="${j&&j%3===0?"matrix-col-start":""}"><span class="matrix-cell correlation-cell${i===j?" correlation-diagonal":""}${v===null?" correlation-undefined":""}" data-correlation-row="${i}" data-correlation-col="${j}" tabindex="0" style="--matrix-fill:${colors.fill};--correlation-ink:${colors.ink}" title="${esc(title)}" aria-label="${esc(title)}">${correlationFormat(v)}</span></td>`;
+ }).join("")}</tr>`).join("")}</tbody></table>`;
+ bindCorrelationComparison(container,data);
+ const legend=$("correlation-legend");
+ const stops=correlationLegendStops().map(({position,color})=>`${color} ${position*100}%`).join(",");
+ const ticks=CORRELATION_TICKS.map((pos,i)=>`<span class="${i===0?"first":i===CORRELATION_TICKS.length-1?"last":""}" style="left:${pos*100}%">${normalizedCorrelationTick(pos)}</span>`).join("");
+ legend.innerHTML=`<span>Diagonal: self-correlation (color capped) · — = undefined<br><small>${correlationRangeNote()}</small></span><div class="matrix-scale correlation-scale"><span class="matrix-scale-label">Normalized color scale</span><div class="matrix-ramp"><div class="matrix-ramp-strip" style="background:linear-gradient(90deg,${stops})"></div><div class="matrix-ramp-ticks">${ticks}</div><div class="correlation-signs"><span>Negative</span><span>Positive</span></div></div></div>`;
+}
+
 // One annual observation per nonempty year; ordinary least squares.
 function linearRegression(points){
  if(points.length<2)return null;
@@ -268,9 +503,225 @@ function renderElementRegressions(ys){
  const yMax=state.metric==="share"?100:countAxisMax(maxSample);
  $("element-regressions").innerHTML=dims.map(d=>`<section class="regression-group" style="${theme(d)}"><h3><span class="regression-dimension-mark"></span>${esc(displayLabel(d.id))}</h3><div class="regression-grid">${d.elements.map(e=>regressionCard(e,ys,yMax,maxSample)).join("")}</div></section>`).join("");
 }
-function renderTrends(){
+// Trends exports use the same corpus, filters, calculations and scales as the live figures.
+function selectedTrendYears(){
  const recent=years.filter(y=>y>=2020);
- const ys=state.period==="recent"&&recent.length?recent:years;
+ return state.period==="recent"&&recent.length?recent:years;
+}
+function downloadTrendFile(blob,filename){
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function trendExportName(kind,ys,ext){
+ const period=kind==="cooccurrence"?"full-corpus":ys[0]+"-"+ys.at(-1);
+ const metric=["regression","landscape","correlation"].includes(kind)?"_"+state.metric:"";
+ return "NarVis_"+(kind==="correlation"?"temporal_correlation":kind)+"_"+period+metric+"."+ext;
+}
+function trendExportRows(kind,ys){
+ if(kind==="correlation"){
+  const data=correlationData(ys);
+  return [
+   ["Pearson r (lower-left) / Spearman rho (upper-right); "+temporalCorrelationSummary(data,ys),...elements.map(e=>displayLabel(e.id))],
+   ...data.combined.map((row,i)=>[displayLabel(elements[i].id),...row])
+  ];
+ }
+ const share=state.metric==="share";
+ if(kind==="publication")return [
+  ["year","total_papers",...venueGroups.map(g=>g.label)],
+  ...ys.map(y=>[y,yearPapers[y].length,...venueGroups.map(g=>yearPapers[y].filter(p=>matchesVenue(p,g.key)).length)])
+ ];
+ if(kind==="regression")return [
+  ["dimension","element_id","element_name","year","yearly_papers","element_papers","annual_share_percent","metric","observed_value","fitted_value","slope_per_year","slope_unit","intercept","r_squared","fit_years"],
+  ...elements.flatMap(e=>{
+   const points=annualElementPoints(e.id,ys),fit=linearRegression(points);
+   return ys.map(year=>{
+    const n=yearPapers[year].length,c=count(yearPapers[year],e.id),p=points.find(p=>p.year===year);
+    return [dimBy(e.id).name,e.id,e.name,year,n,c,n?100*c/n:null,state.metric,p?.value,fit&&p?fit.predict(year):null,fit?.slope,share?"percentage points/year":"papers/year",fit?fit.predict(0):null,fit?.r2,points.length];
+   });
+  })
+ ];
+ if(kind==="landscape")return [
+  ["element_id","element_name","year","scope","total_papers","element_papers","annual_share_percent","metric","display_value"],
+  ...elements.flatMap(e=>[...ys,"Total"].map(y=>{
+   const arr=y==="Total"?papers:yearPapers[y],n=arr.length,c=count(arr,e.id);
+   return [e.id,e.name,y,y==="Total"?"full corpus":"year",n,c,n?100*c/n:null,state.metric,share&&!n?null:trendMetric(arr,e.id)];
+  }))
+ ];
+ return [["element",...elements.map(e=>displayLabel(e.id))],...elements.map(e=>[displayLabel(e.id),...elements.map(f=>papers.filter(p=>has(p,e.id)&&has(p,f.id)).length)])];
+}
+function exportTrendCsv(kind){
+ const ys=selectedTrendYears(),rows=trendExportRows(kind,ys);
+ const quote=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+ downloadTrendFile(new Blob(["\ufeff",rows.map(row=>row.map(quote).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}),trendExportName(kind,ys,"csv"));
+ toast("CSV exported.");
+}
+// Draw a complete, print-friendly figure rather than a viewport screenshot.
+// Fixed desktop-style layout keeps every year and all 15 charts visible on mobile.
+function figureCanvas(width,height,title,subtitle){
+ const canvas=document.createElement("canvas"),scale=Math.min(2,Math.sqrt(24000000/(width*height)),8192/Math.max(width,height));
+ canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+ const ctx=canvas.getContext("2d");ctx.scale(canvas.width/width,canvas.height/height);
+ ctx.fillStyle="#fffefa";ctx.fillRect(0,0,width,height);
+ const text=(s,x,y,{size=14,color="#242824",weight=400,align="left",serif=false}={})=>{
+  ctx.font=weight+" "+size+"px "+(serif?"Georgia, serif":"Arial, sans-serif");ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(String(s),x,y);
+ };
+ const line=(x1,y1,x2,y2,color="#dddcd4",w=1)=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke();};
+ const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+ text(title,24,33,{size:27,weight:600,serif:true});
+ text(subtitle,24,66,{size:15,color:"#696e67"});
+ line(24,85,width-24,85);
+ return {canvas,ctx,text,line,rect,width,height};
+}
+// Co-occurrence and correlation exports share the same compact grid geometry.
+const PAIR_MATRIX_EXPORT_GEOMETRY={labelW:265,cw:62,rh:35};
+function drawMatrixFigure(kind,ys){
+ const isVenue=kind==="publication",co=kind==="cooccurrence",share=kind==="landscape"&&state.metric==="share";
+ const cols=isVenue?ys:co?elements.map(e=>e.id):[...ys,"Total"];
+ const rows=isVenue?venueGroups:elements;
+ const {labelW:pairLabelW,cw,rh}=PAIR_MATRIX_EXPORT_GEOMETRY;
+ const labelW=isVenue?130:pairLabelW,left=24+labelW;
+ const width=Math.max(650,left+cols.length*cw+24);
+ const top=isVenue?320:145,legendY=top+rows.length*rh+(isVenue?55:30);
+ const height=legendY+85;
+ const period=ys[0]+"–"+ys.at(-1);
+ const selectedN=ys.reduce((s,y)=>s+yearPapers[y].length,0);
+ const fig=figureCanvas(width,height,isVenue?"Publication volume & venues":co?"Which elements appear together?":"Element landscape",co?papers.length+" papers · full corpus · paper count":period+" · "+selectedN+" papers · "+(share?"Annual share (%)":"Paper count"));
+ const {text,line,rect,ctx}=fig;
+ const max=isVenue?Math.max(1,...venueGroups.flatMap(g=>years.map(y=>yearPapers[y].filter(p=>matchesVenue(p,g.key)).length))):share?100:Math.max(1,...elements.map(e=>totals[e.id]));
+ const values=isVenue?rows.map(g=>ys.map(y=>yearPapers[y].filter(p=>matchesVenue(p,g.key)).length)):co?rows.map(e=>elements.map(f=>papers.filter(p=>has(p,e.id)&&has(p,f.id)).length)):rows.map(e=>cols.map(y=>{
+  const arr=y==="Total"?papers:yearPapers[y];return share&&!arr.length?null:trendMetric(arr,e.id);
+ }));
+ if(isVenue){
+  const {axisMax,ticks}=publicationAxis(ys);
+  const baseline=302,plot=175;
+  text("Papers per year",24,112,{size:13,weight:600});
+  for(const t of ticks){const y=baseline-t/axisMax*plot;line(left,y,left+cw*cols.length,y,"#dddcd4");text(t,left-9,y,{align:"right",size:12,color:"#696e67"});}
+  ys.forEach((year,i)=>{
+   const n=yearPapers[year].length,h=plot*n/axisMax,cx=left+(i+.5)*cw;
+   if(h)rect(cx-14,baseline-h,28,h,"#8c9488");
+   text(n,cx,baseline-h-10,{align:"center",size:12,weight:600});
+  });
+  line(left,baseline,left+cw*cols.length,baseline,"#9a9e95");
+ }else{
+  text("Animation element",24,120,{weight:600,size:13});
+  cols.forEach((col,i)=>{
+   const cx=left+(i+.5)*cw;
+   text(col,cx,109,{align:"center",weight:600,color:co?dimBy(col).color:"#242824",size:14});
+   if(!co)text("n="+(col==="Total"?papers.length:yearPapers[col].length),cx,128,{align:"center",size:11,color:"#696e67"});
+  });
+ }
+ rows.forEach((row,i)=>{
+  const y=top+i*rh;
+  if(!isVenue){rect(24,y+4,3,rh-8,dimBy(row.id).color);if(i&&i%3===0)line(24,y,width-24,y);}
+  text(isVenue?row.label:displayLabel(row.id),isVenue?24:34,y+rh/2,{size:14,weight:500});
+  values[i].forEach((v,j)=>{
+   const x=left+j*cw;
+   rect(x+1,y+2,cw-2,rh-4,v===null?"#f8f7f3":"rgb("+matrixColor(v/max).join(",")+")");
+   text(v===null?"—":share?Math.round(v)+"%":v,x+cw/2,y+rh/2,{align:"center",size:14});
+  });
+ });
+ if(isVenue)cols.forEach((y,i)=>text(y,left+(i+.5)*cw,top+rows.length*rh+19,{align:"center",size:14,weight:600}));
+ const lx=width-264,ly=legendY;
+ text(share?"Annual share":"Paper count",lx-12,ly+5,{align:"right",size:13,color:"#696e67"});
+ const grad=ctx.createLinearGradient(lx,0,lx+240,0);grad.addColorStop(0,"rgb("+MATRIX_BASE.join(",")+")");grad.addColorStop(1,"rgb("+MATRIX_HIGH.join(",")+")");
+ rect(lx,ly,240,10,grad);
+ for(const n of [...new Set([0,Math.round(max*.25),Math.round(max*.5),Math.round(max*.75),max])])text(n+(share?"%":""),lx+n/max*240,ly+23,{align:"center",size:11,color:"#696e67"});
+ text(co?"Diagonal: total papers per element.":isVenue?"Others = venues outside the six named categories.":"Total = all corpus years, regardless of selected period.",24,height-18,{size:12,color:"#696e67"});
+ return fig.canvas;
+}
+function drawRegressionFigure(ys){
+ const share=state.metric==="share",period=ys[0]+"–"+ys.at(-1),maxSample=Math.max(1,...ys.map(y=>yearPapers[y].length)),yMax=share?100:countAxisMax(maxSample);
+ const fig=figureCanvas(1220,1455,"Element trends · Linear regression",period+" · "+(share?"Annual share (%) · percentage points per year":"Annual paper count · papers per year"));
+ const {text,line,rect,ctx}=fig;
+ const dot=(x,y,r,color)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.globalAlpha=.56;ctx.fillStyle=color;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();};
+ dot(30,106,4,"#696e67");text("Observed annual value",42,106,{size:13});
+ line(215,106,245,106,"#696e67",2.4);text("Linear fit",254,106,{size:13});
+ dot(345,106,3,"#696e67");dot(357,106,6,"#696e67");text("Larger dots = more papers in that year",370,106,{size:13});
+ dims.forEach((d,i)=>{
+  const groupY=136+i*255;
+  line(24,groupY-8,1196,groupY-8);
+  rect(24,groupY+6,10,10,d.color);text(displayLabel(d.id),43,groupY+11,{size:16,weight:700,color:d.color});
+  d.elements.forEach((e,j)=>{
+   const bx=24+j*394,by=groupY+29,bw=384,bh=213;
+   ctx.strokeStyle="#dddcd4";ctx.lineWidth=1;ctx.strokeRect(bx,by,bw,bh);
+   const points=annualElementPoints(e.id,ys),fit=linearRegression(points);
+   text(displayLabel(e.id),bx+12,by+17,{size:15,weight:700});
+   text("Slope: "+(fit?signedSlope(fit.slope)+(share?" pp/year":" papers/year"):"—"),bx+12,by+39,{size:12,color:d.color,weight:600});
+   text("R²: "+(fit&&fit.r2!==null?fit.r2.toFixed(2):"—"),bx+235,by+39,{size:12});
+   text("Years: "+points.length,bx+372,by+39,{size:12,align:"right"});
+   line(bx+12,by+51,bx+bw-12,by+51);
+   const x0=bx+42,x1=bx+bw-16,y0=by+65,y1=by+183;
+   const first=ys[0],last=ys.at(-1),x=yr=>first===last?(x0+x1)/2:x0+(yr-first)/(last-first)*(x1-x0),y=v=>y1-v/yMax*(y1-y0);
+   for(let k=0;k<=4;k++){const v=k*yMax/4;line(x0,y(v),x1,y(v),k===0?"#b9bcb3":"#e3e3dc");text(share?Math.round(v)+"%":v,x0-7,y(v),{align:"right",size:11,color:"#696e67"});}
+   const xYears=[...new Set(Array.from({length:Math.min(4,ys.length)},(_,k)=>ys[Math.round(k*(ys.length-1)/Math.max(1,Math.min(4,ys.length)-1))]))];
+   xYears.forEach(yr=>text(yr,x(yr),y1+15,{size:11,color:"#696e67",align:yr===first&&first!==last?"left":yr===last&&first!==last?"right":"center"}));
+   ctx.save();ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ctx.clip();
+   if(fit)line(x(points[0].year),y(fit.predict(points[0].year)),x(points.at(-1).year),y(fit.predict(points.at(-1).year)),d.color,2.4);
+   ctx.restore();
+   points.forEach(p=>dot(x(p.year),y(p.value),2.8+3.2*Math.sqrt(p.n/maxSample),d.color));
+  });
+ });
+ text("Method: ordinary least squares; each nonempty publication year weighted equally. Fits are descriptive, not predictions.",24,1429,{size:12,color:"#696e67"});
+ return fig.canvas;
+}
+function drawCorrelationFigure(){
+ const {labelW,cw,rh}=PAIR_MATRIX_EXPORT_GEOMETRY;
+ const n=elements.length,left=24+labelW,top=161,width=left+cw*n+24;
+ const legendY=top+rh*n+28,height=legendY+116;
+ const data=correlationData();
+ const fig=figureCanvas(width,height,"Element correlation over time",temporalCorrelationSummary(data));
+ const {text,line,rect,ctx}=fig,{combined}=data;
+ // A method header follows the same row/column structure as the on-page matrix.
+ rect(24,96,left-28,39,"#eceae4");
+ rect(left,96,cw*n,39,"#eceae4");
+ text("↙ Pearson correlation (r)",34,107,{size:14,weight:600});
+ text("Lower-left triangle",34,124,{size:11,color:"#696e67"});
+ text("Spearman correlation (ρ) ↗",left+cw*n/2,107,{size:14,weight:600,align:"center"});
+ text("Upper-right triangle",left+cw*n/2,124,{size:11,color:"#696e67",align:"center"});
+ text("Animation element",24,145,{size:13,weight:600});
+ elements.forEach((e,j)=>text(e.id,left+(j+.5)*cw,145,{size:14,weight:600,color:dimBy(e.id).color,align:"center"}));
+ elements.forEach((e,i)=>{
+  const y=top+i*rh;
+  if(i&&i%3===0)line(24,y,width-24,y,"#bdbdb4");
+  rect(24,y+4,3,rh-8,dimBy(e.id).color);
+  text(displayLabel(e.id),34,y+rh/2,{size:14,weight:500});
+  elements.forEach((f,j)=>{
+   const v=combined[i][j],x=left+j*cw,colors=correlationCellColors(v);
+   rect(x+1,y+2,cw-2,rh-4,colors.fill);
+   if(i===j){ctx.strokeStyle="#fffefa";ctx.lineWidth=1.5;ctx.strokeRect(x+3,y+4,cw-6,rh-8);}
+   text(correlationFormat(v),x+cw/2,y+rh/2,{align:"center",size:14,color:colors.ink,weight:i===j?600:400});
+  });
+ });
+ for(let j=3;j<n;j+=3)line(left+j*cw,top,left+j*cw,top+n*rh,"#bdbdb4");
+ const lx=width-310;
+ text("Normalized color scale",lx-12,legendY+6,{align:"right",size:13,color:"#696e67"});
+ const grad=ctx.createLinearGradient(lx,0,lx+286,0);
+ for(const {position,color} of correlationLegendStops())grad.addColorStop(position,color);
+ rect(lx,legendY,286,12,grad);
+ CORRELATION_TICKS.forEach(pos=>text(normalizedCorrelationTick(pos),lx+pos*286,legendY+25,{align:"center",size:12,color:"#696e67"}));
+ text("Negative",lx,legendY+42,{size:11,color:"#696e67"});
+ text("Positive",lx+286,legendY+42,{size:11,color:"#696e67",align:"right"});
+ text("Diagonal: self-correlation (color capped) · — = undefined",24,legendY+6,{size:12,color:"#696e67"});
+ text(correlationRangeNote()+" Distribution-adaptive intensity, shared by both methods.",24,height-38,{size:12,color:"#696e67"});
+ text("One equally weighted observation per nonempty year; correlations use annual levels, not changes or detrended values. Not causal.",24,height-18,{size:12,color:"#696e67"});
+ return fig.canvas;
+}
+
+async function exportTrendImage(kind,button){
+ const ys=selectedTrendYears(),name=trendExportName(kind,ys,"png");
+ button.disabled=true;
+ try{
+  const canvas=kind==="regression"?drawRegressionFigure(ys):kind==="correlation"?drawCorrelationFigure():drawMatrixFigure(kind,ys);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+  if(!blob)throw new Error("Canvas export failed");
+  downloadTrendFile(blob,name);toast("PNG exported.");
+ }catch(err){console.error(err);toast("Could not export image. Please try again.");}
+ finally{button.disabled=false;}
+}
+
+function renderTrends(){
+ const ys=selectedTrendYears();
  $("metric-count").setAttribute("aria-pressed",state.metric==="count");$("metric-share").setAttribute("aria-pressed",state.metric==="share");$("all-period").setAttribute("aria-pressed",state.period==="all");$("recent-period").setAttribute("aria-pressed",state.period==="recent");
  $("trend-metric-label").textContent=state.metric==="share"?"Annual share (%) · percentage points per year":"Annual paper count · papers per year";
  const publicationScroll=$("venue-heatmap").scrollLeft;
@@ -279,6 +730,7 @@ function renderTrends(){
  renderElementRegressions(ys);
  renderAnnualMatrix(ys);
  renderCooccurrenceMatrix();
+ renderCorrelationMatrix();
 }
 function handleRoute(){
  const hash=location.hash.slice(1).toLowerCase();state.route=["explore","taxonomy","trends","about"].includes(hash)?hash:"explore";
@@ -292,6 +744,8 @@ listen(document,"click",async ev=>{
  if(point){jumpToLibrary({terms:[point.dataset.regressionTerm],year:+point.dataset.regressionYear});return;}
  const b=ev.target.closest("button");
  if(b){
+  if(b.dataset.trendCsv){exportTrendCsv(b.dataset.trendCsv);return}
+  if(b.dataset.trendImage){await exportTrendImage(b.dataset.trendImage,b);return}
   if(b.dataset.toggleTerm){toggleTerm(b.dataset.toggleTerm);return}
   if(b.dataset.jumpVenue){jumpToLibrary({venue:b.dataset.jumpVenue,year:+b.dataset.jumpYear});return}
   if(b.dataset.jumpTerm){jumpToLibrary({terms:[b.dataset.jumpTerm],year:b.dataset.jumpYear?+b.dataset.jumpYear:null});return}

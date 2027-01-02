@@ -1,6 +1,6 @@
 # NarVis Animation Atlas — Local edition (direct CSV)
 
-The atlas reads papers.csv directly over localhost. index.html contains only page markup; CSS, JavaScript and corpus data are separate files. If the CSV fails to load, the atlas reports the error rather than using stale embedded data. It includes 201 papers with standardized venue names, five dimensions, fifteen animation elements, and SVG icons. No npm, Node.js, or additional Python packages are needed.
+The atlas reads papers.csv directly over localhost. index.html contains only page markup; CSS, JavaScript and corpus data are separate files. If the CSV fails to load, the atlas reports the error rather than using stale embedded data. It includes 199 papers with standardized venue names, five dimensions, fifteen animation elements, and SVG icons. No npm, Node.js, or additional Python packages are needed.
 
 ## Quick start on Mac
 
@@ -29,7 +29,7 @@ If you open index.html directly (file://), browsers do not permit automatic acce
 
 - index.html, styles.css, app.js: the website and interactive charts.
 - csv-loader.js: directly loads and validates the CSV.
-- papers.csv: the 201-paper research corpus with standardized venues.
+- papers.csv: the 199-paper research corpus with standardized venues.
 - Icons are embedded in app.js.
 - Start_Atlas.command and serve.py: local launchers.
 
@@ -52,3 +52,18 @@ The year-by-venue heatmap within Publication volume & venues uses the six venues
 Publication volume and the venue heatmap form one chart with a shared year axis below the venue rows and a single horizontal scrollbar. The chart has a count axis with a zero baseline; the overall total in the header reflects the selected year range.
 
 The home page Research across time chart uses the highest annual count in the full CSV as a fixed scale. Applying filters never rescales the bars; zero counts have zero bar height.
+
+
+## Optional paper teaser images
+
+Create or use the _teaser folder beside index.html. Name each image using the corresponding No. from papers.csv, for example _teaser/1.webp or _teaser/316.png. Supported extensions, in lookup order: png, PNG, webp, jpg, jpeg, gif, avif, svg. Open a paper record to see its teaser between the DOI and abstract; clicking the image opens the original in a new tab. If no matching image loads, the section is hidden entirely. Images are loaded only for opened records. No CSV changes, image index, or data generation step is required. Add images and refresh the page. The included sample images correspond to filenames 1.webp (supplied as 1(1).webp) and 2.webp.
+
+If an image does not appear, open http://localhost:8000/_teaser/1.png directly (use the actual server port). If it returns 404, check the served directory, the _teaser folder name, and the real file extension. If it opens, refresh the atlas using Command+Shift+R.
+
+List view shows the taxonomy fingerprint below the abstract excerpt and reserves the right column for a teaser. Missing images leave that column blank. Grid view displays matching teaser thumbnails between the title and abstract excerpt; cards without matching images have no thumbnail placeholder. The modal label is Paper details; original CSV No. values remain internal for image matching.
+
+The detail dialog displays the original image across the available article width, with automatic proportional height and no thumbnail frame, padding, fixed height or cropping. Grid and List thumbnail layouts remain independent. Clicking the detail figure opens the original file.
+
+### Mobile edition
+The same localhost or deployed URL now adapts to phones and tablets (up to 780px).
+On mobile the advanced filters can be expanded below search; the dimension strip, timeline, and data matrices can be swiped horizontally. Paper details keep the original full-width proportional teaser with no heading. Desktop layout, data, taxonomy, and chart scales are unchanged.

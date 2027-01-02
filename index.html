@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f7f5f0">
 <title>NarVis Animation Atlas — ABCDE</title>
 <meta name="description" content="Explore how animation communicates data in narrative visualization through five dimensions of narrative work and fifteen animation elements.">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=26-default-cursor">
 
 
 </head>
@@ -39,18 +39,20 @@
     <section class="hero shell">
       <div class="hero-copy">
         <div class="section-kicker"><span class="small-line"></span> A research atlas · <span id="hero-years"></span></div>
-        <h1>What does animation<br>do for <em>the story?</em></h1>
+        <h1>What does animation<br> do for <em>the story?</em></h1>
         <p>Explore how animation communicates data in narrative visualization through five dimensions of narrative work and fifteen animation elements.</p>
       </div>
       <div class="hero-stats" id="hero-stats" aria-label="Corpus overview"></div>
     </section>
     <section class="shell dimension-section">
       <div class="section-heading"><h2>The five dimensions</h2><a class="textlink" href="#taxonomy">Explore the taxonomy</a></div>
-      <div class="dimension-grid" id="dimension-grid"></div>
+      <p class="mobile-only swipe-hint">Swipe to explore all five dimensions.</p>
+      <div class="dimension-grid" id="dimension-grid" tabindex="0" aria-label="Five dimensions"></div>
     </section>
     <section class="shell timeline-panel" aria-labelledby="timeline-title">
       <div class="timeline-top"><div><div class="section-kicker">Publication timeline</div><h2 id="timeline-title">Research across time</h2></div><div class="timeline-actions"><span class="muted" id="timeline-meta"></span><a href="#trends" class="textlink">View trends</a></div></div>
-      <div id="timeline-chart" class="timeline-chart"></div>
+      <div id="timeline-chart" class="timeline-chart" tabindex="0" aria-label="Publication timeline"></div>
+      <p class="mobile-only timeline-swipe-hint">Swipe to compare years.</p>
       <div class="timeline-foot"><span>Click a year to filter the paper library.</span><div class="timeline-foot-actions"><button id="clear-year" class="plain" type="button">All years</button><button class="plain" data-action="browse-papers" type="button">Browse matching papers</button></div></div>
     </section>
     <section class="shell library" id="library-section" aria-labelledby="library-title">
@@ -66,21 +68,22 @@
     </section>
   </div>
   <div id="taxonomy" class="page shell" hidden>
-    <section class="subhero"><div class="section-kicker"><span class="small-line"></span> Taxonomy</div><h1>Animation Roles in<br><em>Narrative Visualization</em></h1><p>Five dimensions and fifteen elements characterize the roles animation plays in communicating data within narrative visualization.</p></section>
+    <section class="subhero"><div class="section-kicker"><span class="small-line"></span> Taxonomy</div><h1>Animation Roles in<br> <em>Narrative Visualization</em></h1><p>Five dimensions and fifteen elements characterize the roles animation plays in communicating data within narrative visualization.</p></section>
     <div class="method-note"><strong>About the previews:</strong> These original schematic demonstrations illustrate the element names. They are not animations extracted from the papers or additional coded research data.</div>
     <div id="taxonomy-content"></div>
   </div>
   <div id="trends" class="page shell" hidden>
-    <section class="subhero trends-hero"><div class="section-kicker"><span class="small-line"></span> Temporal analysis</div><h1>Animation in NarVis across<br><em>publication time</em></h1><p>Compare how the fifteen animation elements change across publication years. Explore annual prevalence and fitted linear trends, or switch to paper counts.</p></section>
+    <section class="subhero trends-hero"><div class="section-kicker"><span class="small-line"></span> Temporal analysis</div><h1>Animation in NarVis across<br> <em>publication time</em></h1><p>Compare how the fifteen animation elements change across publication years. Explore annual prevalence and fitted linear trends, or switch to paper counts.</p></section>
     <div class="trend-controls"><div class="segmented" aria-label="Trend metric"><button id="metric-share" aria-pressed="true">Share of yearly papers</button><button id="metric-count" aria-pressed="false">Paper count</button></div><div class="segmented" aria-label="Trend period"><button id="all-period" aria-pressed="true"></button><button id="recent-period" aria-pressed="false"></button></div></div>
     <section class="trend-card venue-trend-card">
-      <div class="section-heading"><h2>Publication volume &amp; venues</h2><span id="publication-period-summary" class="muted"></span></div>
+      <div class="section-heading"><h2>Publication volume &amp; venues</h2><div class="trend-export-tools"><span id="publication-period-summary" class="muted"></span><div class="trend-export-buttons"><button type="button" class="outline-button" data-trend-csv="publication">Download CSV <span aria-hidden="true">↓</span></button><button type="button" class="outline-button" data-trend-image="publication">Download PNG <span aria-hidden="true">↓</span></button></div></div></div>
+      <p class="mobile-only swipe-hint">Swipe horizontally to compare years.</p>
       <div id="venue-heatmap" class="heatmap-wrap publication-scroll" tabindex="0" aria-label="Publication volume and venues, scroll horizontally to compare years"></div>
       <div class="heat-legend"></div>
       <p class="chart-note">Select a bar or a venue cell to open the matching papers. Others includes all venues outside TVCG, VIS, EuroVis, CHI, InfoVis, and VAST.</p>
     </section>
     <section class="trend-card regression-section">
-      <div class="section-heading"><h2>Element trends · Linear regression</h2><span class="muted" id="trend-metric-label"></span></div>
+      <div class="section-heading"><h2>Element trends · Linear regression</h2><div class="trend-export-tools"><span class="muted" id="trend-metric-label"></span><div class="trend-export-buttons"><button type="button" class="outline-button" data-trend-csv="regression">Download CSV <span aria-hidden="true">↓</span></button><button type="button" class="outline-button" data-trend-image="regression">Download PNG <span aria-hidden="true">↓</span></button></div></div></div>
       <div class="regression-legend" aria-label="Chart legend">
         <span><i class="legend-observation"></i> Observed annual value</span>
         <span><i class="legend-regression"></i> Linear fit</span>
@@ -89,11 +92,19 @@
       <div id="element-regressions"></div>
       <p class="chart-note regression-note"><strong>Method:</strong> Ordinary least squares, with each nonempty publication year weighted equally. Annual share is the number of papers coded with the element divided by all corpus papers that year. All charts use the same vertical scale for the selected metric. Select a data point to open its papers. Years with few papers can have unstable percentages; the fit is descriptive, not evidence of statistical significance or a prediction. Lines outside the displayed scale are clipped.</p>
     </section>
-    <section class="trend-card"><div class="section-heading"><h2>Element landscape</h2><span class="muted">Select a cell to explore its papers</span></div><div id="heatmap" class="heatmap-wrap"></div><div class="heat-legend"><span>Lower</span><span class="heat-gradient"></span><span>Higher</span></div><p class="chart-note">Each cell is based on the original binary paper-level coding. In share mode, annual cells use the number of papers in that year as the denominator. Total uses all corpus papers, regardless of the year range. Small yearly samples can produce volatile shares.</p></section>
-    <section class="trend-card"><div class="section-heading"><h2>Which elements appear together?</h2><span class="muted"><span id="cooccurrence-total"></span></span></div><div id="cooccurrence" class="heatmap-wrap"></div><p class="chart-note">The number of corpus papers containing both elements. Select a cell to find those papers. This matrix always uses the full corpus, independent of the time and metric controls above. Co-occurrence does not establish a causal relationship.</p></section>
+    <section class="trend-card"><div class="section-heading"><h2>Element landscape</h2><div class="trend-export-tools"><span class="muted">Select a cell to explore its papers</span><div class="trend-export-buttons"><button type="button" class="outline-button" data-trend-csv="landscape">Download CSV <span aria-hidden="true">↓</span></button><button type="button" class="outline-button" data-trend-image="landscape">Download PNG <span aria-hidden="true">↓</span></button></div></div></div><p class="mobile-only swipe-hint">Swipe horizontally to compare years and the total.</p><div id="heatmap" class="heatmap-wrap" tabindex="0" aria-label="Element landscape by year"></div><div class="heat-legend"><span>Lower</span><span class="heat-gradient"></span><span>Higher</span></div><p class="chart-note">Each cell is based on the original binary paper-level coding. In share mode, annual cells use the number of papers in that year as the denominator. Total uses all corpus papers, regardless of the year range. Small yearly samples can produce volatile shares.</p></section>
+    <section class="trend-card"><div class="section-heading"><h2>Which elements appear together?</h2><div class="trend-export-tools"><span class="muted"><span id="cooccurrence-total"></span></span><div class="trend-export-buttons"><button type="button" class="outline-button" data-trend-csv="cooccurrence">Download CSV <span aria-hidden="true">↓</span></button><button type="button" class="outline-button" data-trend-image="cooccurrence">Download PNG <span aria-hidden="true">↓</span></button></div></div></div><p class="mobile-only swipe-hint">Swipe horizontally to compare elements.</p><div id="cooccurrence" class="heatmap-wrap" tabindex="0" aria-label="Element co-occurrence matrix"></div><p class="chart-note">The number of corpus papers containing both elements. Select a cell to find those papers. This matrix always uses the full corpus, independent of the time and metric controls above. Co-occurrence does not establish a causal relationship.</p></section> 
+    <section class="trend-card correlation-section">
+      <div class="section-heading"><h2>Element correlation over time</h2><div class="trend-export-tools"><span class="muted" id="correlation-total"></span><div class="trend-export-buttons"><button type="button" class="outline-button" data-trend-csv="correlation">Download CSV <span aria-hidden="true">↓</span></button><button type="button" class="outline-button" data-trend-image="correlation">Download PNG <span aria-hidden="true">↓</span></button></div></div></div>
+      <p class="mobile-only swipe-hint">Swipe horizontally to compare elements.</p>
+      <div class="correlation-comparison" id="correlation-comparison" role="status" aria-live="polite">Hover over or focus a cell to compare the same pair in both triangles.</div>
+      <div id="correlation" class="heatmap-wrap" tabindex="0" aria-label="Pearson and Spearman annual trend correlation matrix"></div>
+      <div id="correlation-legend" class="heat-legend matrix-legend matrix-color-legend"></div>
+      <p class="chart-note"><strong>Method:</strong> Each nonempty publication year contributes one equally weighted observation per element. Share mode uses the percentage of papers in that year coded with the element; Paper count uses the annual number of papers. Pearson's r measures linear association of the same-year annual values; Spearman's ρ measures rank association (average ranks for ties). Positive values indicate that annual values tend to be high or low together; negative values indicate inverse association. Years with no corpus papers are excluded, as are undefined correlations from constant series or fewer than two observations. The matrix follows the selected period and metric above. It correlates annual levels, not first differences, lagged or detrended values; shared trends and small yearly samples can affect results, and correlation does not imply causation. <strong>Color scale:</strong> Negative and positive ranges are scaled separately using the observed off-diagonal extrema (rounded outward to 0.01), with zero centered. Intensity is interpolated from each sign’s pooled off-diagonal magnitude quartiles (25th, 50th, 75th percentiles), shared across both methods; sparse or tied distributions use a smooth power scale (0.65). The diagonal color is capped. Legend ticks −1, 0, and 1 denote normalized color positions; actual coefficient endpoints are stated in the legend.</p>
+    </section>
   </div>
   <div id="about" class="page shell" hidden>
-    <section class="subhero"><div class="section-kicker"><span class="small-line"></span> About the atlas</div><h1>Animation as<br><em>narrative work.</em></h1><p>A research-oriented browser for the design and study of animation in narrative visualization.</p></section>
+    <section class="subhero"><div class="section-kicker"><span class="small-line"></span> About the atlas</div><h1>Animation as<br> <em>narrative work.</em></h1><p>A research-oriented browser for the design and study of animation in narrative visualization.</p></section>
     <div class="about-grid">
       <article class="about-card"><h2>The corpus</h2><p>The atlas is based on the supplied paper-level classification CSV, <em>papers.csv</em>. Each record contains publication year, venue, title, DOI, abstract and fifteen binary element columns.</p><p>Use the paper library to inspect individual papers, follow DOI links and export selected records for further analysis.</p></article>
       <article class="about-card"><h2>The taxonomy</h2><p>Five dimensions organize the fifteen elements by the narrative work animation performs: following data changes, connecting visual states, shifting viewpoints, directing attention, and building the picture.</p><p>Names follow the provided taxonomy. Illustrative diagrams are schematic, not extracted from source papers.</p></article>
@@ -107,7 +118,7 @@
 <div id="toast" class="toast" role="status" hidden></div>
 <noscript><p>This research atlas requires JavaScript to browse and filter the papers.</p></noscript>
 <script src="csv-loader.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=28-light-amber"></script>
 
 </body>
 </html>
