@@ -150,8 +150,7 @@ function exportCsv(){
  const link=document.createElement("a");link.href=URL.createObjectURL(new Blob(["\ufeff",lines],{type:"text/csv;charset=utf-8"}));link.download="NarVis_Animation_Atlas_filtered.csv";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);toast("Exported "+arr.length+" matching papers.");
 }
 // Optional local teasers use the CSV No. in grid, list and detail views.
-const TEASER_EXTENSIONS=["png","PNG","webp","jpg","jpeg","gif","avif","svg"];
-const teaserRefreshKey=Date.now().toString();
+const TEASER_EXTENSIONS=["png","PNG","webp","jpg","jpeg","gif","avif","svg","JPG","JPEG","WEBP","GIF","AVIF","SVG"];
 const teaserCache=new Map();
 function resolvePaperTeaser(p){
  const id=String(p.id).trim();
@@ -162,7 +161,6 @@ function resolvePaperTeaser(p){
    if(controller.signal.aborted||index>=TEASER_EXTENSIONS.length){resolve(null);return;}
    const url=new URL(prefix+TEASER_EXTENSIONS[index],document.baseURI);
    const requestURL=new URL(url);
-   requestURL.searchParams.set("v",teaserRefreshKey);
    const img=new Image();
    img.onload=()=>{img.onload=img.onerror=null;resolve({url:url.href,requestURL:requestURL.href});};
    img.onerror=()=>{img.onload=img.onerror=null;tryExtension(index+1);};
