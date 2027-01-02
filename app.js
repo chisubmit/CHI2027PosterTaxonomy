@@ -199,9 +199,10 @@ async function resolvePaperTeaser(p,isDetail){
  const url=new URL(encodeURIComponent(entry.original),base);
  const originalRequest=new URL(url);
  if(typeof entry.hash==="string"&&/^[a-f0-9]{16}$/.test(entry.hash))originalRequest.searchParams.set("v",entry.hash);
- const preview=!isDetail&&typeof entry.preview==="string"&&/^previews\/\d+-[a-f0-9]{16}\.webp$/.test(entry.preview);
+ const preview=typeof entry.preview==="string"&&/^previews\/\d+-[a-f0-9]{16}\.webp$/.test(entry.preview);
  return {url:url.href,requestURL:preview?new URL(entry.preview,base).href:originalRequest.href,
-  fallbackURL:preview?originalRequest.href:null};
+  fallbackURL:preview?originalRequest.href:null,
+  upgradeURL:preview&&isDetail?originalRequest.href:null};
 }
 async function renderTeaserImage(p,slot,isDetail){
  if(!slot)return;
@@ -222,6 +223,19 @@ async function renderTeaserImage(p,slot,isDetail){
    link.setAttribute("aria-label","Open teaser image for "+p.title+" in a new tab");
    link.appendChild(img);slot.querySelector(".paper-teaser-media").replaceChildren(link);
    slot.hidden=false;
+   // Show the already cached card preview immediately; upgrade without blanking it.
+   // If the preview failed and we already loaded the original, no upgrade is needed.
+   if(result.upgradeURL&&!retried){
+    const full=document.createElement("img");
+    full.alt=img.alt;full.className=img.className;full.decoding="async";
+    full.onload=()=>{
+     full.onload=full.onerror=null;
+     if(stillCurrent()&&link.isConnected)link.replaceChildren(full);
+    };
+    // Leave the preview visible if the original cannot be loaded.
+    full.onerror=()=>{full.onload=full.onerror=null;};
+    full.src=result.upgradeURL;
+   }
   }else{
    slot.replaceChildren(img);
    slot.classList.add("has-teaser");
