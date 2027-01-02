@@ -152,7 +152,7 @@ function exportCsv(){
 // Optional local teasers use the CSV No. in grid, list and detail views.
 const TEASER_EXTENSIONS=["png","PNG","webp","jpg","jpeg","gif","avif","svg","JPG","JPEG","WEBP","GIF","AVIF","SVG"];
 const teaserCache=new Map();
-function resolvePaperTeaser(p){
+function resolveDirectPaperTeaser(p){
  const id=String(p.id).trim();
  if(teaserCache.has(id))return teaserCache.get(id);
  const result=new Promise(resolve=>{
@@ -171,10 +171,42 @@ function resolvePaperTeaser(p){
  teaserCache.set(id,result);
  return result;
 }
+// On hosted builds, one generated index provides the original and preview paths.
+let hostedTeaserIndex=null;
+function getHostedTeaserIndex(){
+ // The local launcher always works without any build step or manifest.
+ if(["localhost","127.0.0.1","::1","[::1]"].includes(location.hostname))return Promise.resolve(null);
+ if(!hostedTeaserIndex){
+  hostedTeaserIndex=fetch(new URL("./teaser/atlas-index.json",document.baseURI),{cache:"no-cache",signal:controller.signal})
+   .then(async response=>{
+    if(!response.ok)throw new Error("Index unavailable");
+    const data=await response.json();
+    if(data.version!==1||!data.images||typeof data.images!=="object"||Array.isArray(data.images))throw new Error("Invalid index");
+    return data.images;
+   }).catch(()=>null);
+ }
+ return hostedTeaserIndex;
+}
+async function resolvePaperTeaser(p,isDetail){
+ const index=await getHostedTeaserIndex();
+ if(!index)return resolveDirectPaperTeaser(p);
+ const id=String(p.id).trim();
+ if(!Object.prototype.hasOwnProperty.call(index,id))return null;
+ const entry=index[id];
+ if(!entry||typeof entry.original!=="string"||!/^\d+\.(png|jpe?g|webp|gif|avif|svg)$/i.test(entry.original)
+   ||entry.original.slice(0,entry.original.lastIndexOf("."))!==id)return null;
+ const base=new URL("./teaser/",document.baseURI);
+ const url=new URL(encodeURIComponent(entry.original),base);
+ const originalRequest=new URL(url);
+ if(typeof entry.hash==="string"&&/^[a-f0-9]{16}$/.test(entry.hash))originalRequest.searchParams.set("v",entry.hash);
+ const preview=!isDetail&&typeof entry.preview==="string"&&/^previews\/\d+-[a-f0-9]{16}\.webp$/.test(entry.preview);
+ return {url:url.href,requestURL:preview?new URL(entry.preview,base).href:originalRequest.href,
+  fallbackURL:preview?originalRequest.href:null};
+}
 async function renderTeaserImage(p,slot,isDetail){
  if(!slot)return;
  const stillCurrent=()=>slot.isConnected&&!controller.signal.aborted&&(!isDetail||$("paper-dialog").open);
- const result=await resolvePaperTeaser(p);
+ const result=await resolvePaperTeaser(p,isDetail);
  if(!result||!stillCurrent())return;
  const img=document.createElement("img");
  img.alt="Teaser figure for "+p.title;
@@ -195,7 +227,13 @@ async function renderTeaserImage(p,slot,isDetail){
    slot.classList.add("has-teaser");
   }
  };
- img.onerror=()=>{img.onload=img.onerror=null;};
+ let retried=false;
+ img.onerror=()=>{
+  if(!retried&&result.fallbackURL&&stillCurrent()){
+   retried=true;img.src=result.fallbackURL;return;
+  }
+  img.onload=img.onerror=null;
+ };
  img.src=result.requestURL;
 }
 function loadPaperTeaser(p,slot){return renderTeaserImage(p,slot,true);}
