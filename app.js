@@ -157,7 +157,7 @@ function resolvePaperTeaser(p){
  const id=String(p.id).trim();
  if(teaserCache.has(id))return teaserCache.get(id);
  const result=new Promise(resolve=>{
-  const prefix="./_teaser/"+encodeURIComponent(id)+".";
+  const prefix="./teaser/"+encodeURIComponent(id)+".";
   function tryExtension(index){
    if(controller.signal.aborted||index>=TEASER_EXTENSIONS.length){resolve(null);return;}
    const url=new URL(prefix+TEASER_EXTENSIONS[index],document.baseURI);
